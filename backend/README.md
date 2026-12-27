@@ -55,28 +55,34 @@ curl http://127.0.0.1:8000/senaryolar/ornek/aktif-plan
 
 Son komut `plan_id`, `surum` ve `arac_idleri` döndürüyorsa sunucu mobil için hazırdır. Plan üretimi birkaç saniye sürer; bu sırada sunucu başka isteklere geç yanıt verir.
 
+Diğer senaryolar aynı klasördedir. Dosya adıyla birlikte `ornek` yerine senaryonun kimliği yazılır:
+
+| Dosya | Kimlik |
+|---|---|
+| `s1-temel.json` | `s1` |
+| `s2-stok-kitligi.json` | `s2` |
+| `s3-yol-kapanmasi.json` | `s3` |
+
+### Yeni ihtiyaçtan sonra planı yenileme
+
+Sahadan gelen ihtiyaç kaydedilir, ama mevcut planı kendiliğinden değiştirmez. Planı, sunucuyu çalıştıran kişi (koordinatör) yeniler. İki yoldan biri kullanılır:
+
+- **Komutla:** yukarıdaki `POST /planlar` komutu yeniden çalıştırılır.
+- **Tarayıcıdan:** <http://127.0.0.1:8000/docs> → `POST /planlar` → *Try it out* → `{"senaryo_id": "ornek", "yontem": "optimize"}` → *Execute*.
+
+Şoför uygulaması yeni planı birkaç saniye içinde kendiliğinden alır.
+
+> Yeni plan, yapılmış teslimatları hesaba katmaz: bütün araçları depodan ve tam stokla başlatır. Bu yüzden plan, teslimatlar başlamadan yenilenmelidir. Yol kapanınca bir şey yapmak gerekmez, sunucu rotayı kendisi günceller ve teslim edilmiş durakları korur.
+
 ## 4. Mobil uygulamayı bağlama
 
-Ayarlar `mobile/app/build.gradle.kts` içindedir. Değiştirdikten sonra Gradle eşitlenir ve uygulama yeniden kurulur.
+Uygulama ayarları (`mobile/local.properties`) ve telefon hazırlığı mobil README'dedir: [Sunucuya bağlanma](../mobile/README.md#sunucuya-bağlanma), [Telefon hazırlığı](../mobile/README.md#telefon-hazırlığı).
 
-| Ayar | Emülatör | Gerçek telefon |
-|---|---|---|
-| `SAHTE_API` | `false` | `false` |
-| `API_TABAN_URL` | `http://10.0.2.2:8000/` | `http://<bilgisayarın IP'si>:8000/` (sondaki `/` gerekli) |
-| `SENARYO_ID` | `ornek` | `ornek` |
-
-Gerçek telefonda ayrıca:
+Sunucu tarafında gerçek telefon için:
 
 1. Telefon ve bilgisayar aynı Wi-Fi'ye bağlanır.
-2. Bilgisayarın IP'si bulunur. Windows: `ipconfig` → Wi-Fi bölümündeki *IPv4 Address*. macOS: `ipconfig getifaddr en0`. Linux: `hostname -I`.
-3. Bu IP, `mobile/app/src/main/res/xml/network_security_config.xml` dosyasına eklenir. Eklenmezse Android şifresiz (HTTP) bağlantıyı engeller:
-   ```xml
-   <domain includeSubdomains="false">192.168.1.20</domain>
-   ```
-4. Sunucu `--host 0.0.0.0` ile başlatılır. Windows güvenlik duvarı sorarsa **özel ağlar** için izin verilir.
-5. Telefonun tarayıcısında `http://<bilgisayarın IP'si>:8000/saglik` açılır. `{"durum":"ayakta"}` görünüyorsa bağlantı tamamdır.
-
-IP adresi kişiye ve ağa özeldir; bu iki dosyadaki IP değişikliği commit edilmez.
+2. Sunucu `--host 0.0.0.0` ile başlatılır. Windows güvenlik duvarı sorarsa **özel ağlar** için izin verilir.
+3. Telefonun tarayıcısında `http://<bilgisayarın IP'si>:8000/saglik` açılır. `{"durum":"ayakta"}` görünüyorsa bağlantı tamamdır.
 
 ## 5. Veritabanı
 
@@ -91,7 +97,7 @@ Kayıtlar `backend/yardimrota.db` dosyasında tutulur, sunucu kapanınca silinme
 |---|---|
 | Telefonun tarayıcısı `/saglik`'ı açamıyor | Sunucu `--host 0.0.0.0` ile başlatılmamıştır, IP değişmiştir, cihazlar farklı ağdadır veya güvenlik duvarı engelliyordur |
 | Ayarlar doğru ama yine açılmıyor | Okul ve misafir ağları cihazların birbirini görmesini engelleyebilir. Telefonun erişim noktasını açıp bilgisayarı ona bağlayın |
-| Tarayıcı açıyor, uygulama bağlanmıyor | IP `network_security_config.xml` içinde yoktur veya `SAHTE_API` hâlâ `true`'dur |
-| 404 `senaryo_bulunamadi` | Senaryo yüklenmemiştir veya `SENARYO_ID` farklıdır (3. adım) |
+| Tarayıcı açıyor, uygulama bağlanmıyor | `mobile/local.properties` içinde `yardimrota.sahteApi=false` yoktur, `yardimrota.sunucu` adresi yanlıştır veya uygulama ayardan sonra yeniden kurulmamıştır |
+| 404 `senaryo_bulunamadi` | Senaryo yüklenmemiştir veya `yardimrota.senaryo` farklıdır (3. adım) |
 | 404 `plan_yok` | Optimize plan üretilmemiştir ya da senaryo sonradan yeniden yüklenmiştir (3. adım) |
 | `address already in use` / `WinError 10048` | 8000 portu doludur. `--port 8001` ekleyin, mobil adreste de aynı portu yazın |
