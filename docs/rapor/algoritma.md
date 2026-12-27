@@ -100,6 +100,8 @@ S1, S2 ve S3 senaryolarında (3 depo, 20 nokta, 5 araç) her planı 10 kez üret
 
 **Önceliğin bedeli:** Bütün noktaların ortalama teslim süresi S1'de %7, S3'te %6 uzadı, çünkü araçlar önce kritik noktalara gidiyor. S2'de iki plan farklı sayıda noktaya ulaştığı için süreler karşılaştırılmaz.
 
+**Bilgisayara göre fark:** Çözücü 5 saniyeyle sınırlı çalıştığı için S2'de optimize planın süreleri ve toplam yolu bilgisayara göre biraz değişebilir. [Test bölümündeki](test.md) ölçümde ortalama teslim 46,2 dk, toplam yol 96,7 km çıktı. Karşılanan talep oranları ve T1, T2 sonuçları değişmedi.
+
 ### İlk ölçümler (üretilmiş senaryolar)
 
 Resmî senaryolar hazırlanmadan önce testlerdeki senaryo üreticisini kullandık (3 depo, 20 nokta, 5 araç). Her senaryo türünde 4 farklı örnek çalıştırdık. Tablodaki değerler bu 4 örneğin ortalamasıdır.
