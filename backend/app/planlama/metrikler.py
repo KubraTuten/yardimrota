@@ -20,6 +20,8 @@ def rota_ciktisi(harita: Harita, arac: Arac, duraklar: list[tuple[str, dict]], g
         km += bacak
         varis = dakika + bacak / arac.hiz_kmsa * 60
         cikti.append({"sira": len(cikti) + 1, "nokta_id": nokta, "konum": list(harita.konum[nokta]),
+                      "gecilecek_noktalar": [{"id": k, "konum": list(harita.konum[k])}
+                                             for k in harita.ara_noktalar(yer, nokta)],
                       "varis_dk": round(varis, 1), "yuk": {m: _tam(v) for m, v in yuk.items()}})
         dakika, yer = varis + harita.bosaltma_dk, nokta
     return {"arac_id": arac.id, "duraklar": cikti, "toplam_km": round(km, 2)}

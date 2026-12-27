@@ -45,13 +45,16 @@
   "plan_id": "p-001",
   "arac_id": "A1",
   "duraklar": [
-    { "sira": 1, "nokta_id": "N03", "konum": [38.6810, 39.2260], "varis_dk": 18,
+    { "sira": 1, "nokta_id": "N03", "konum": [38.6810, 39.2260],
+      "gecilecek_noktalar": [ { "id": "N01", "konum": [38.6690, 39.2350] } ], "varis_dk": 18,
       "yuk": { "su_l": 360, "gida_koli": 24, "battaniye": 120, "ilac_kiti": 6 } }
   ],
   "toplam_km": 23.4,
   "surum": 3
 }
 ```
+
+`gecilecek_noktalar`: Araç kapalı yolun etrafından dolaşıyorsa, bir önceki duraktan (ilk durakta depodan) bu durağa giderken geçtiği nokta ve depolar, sırasıyla. Bacağın iki ucu listeye girmez. Dolaşma yoksa boş liste `[]` döner, alan her durakta bulunur. Araç bu noktalarda durmaz, harita çizgisi bunların üzerinden çizilir.
 
 `POST /teslimatlar`
 ```json

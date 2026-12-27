@@ -39,7 +39,7 @@ def test_plan_ve_rota(istemci, yontem):
     rota = istemci.get(f"/planlar/{plan['plan_id']}/araclar/A1/rota").json()
     assert set(rota) == {"plan_id", "arac_id", "duraklar", "toplam_km", "surum"}
     assert rota["surum"] == 1
-    assert set(rota["duraklar"][0]) == {"sira", "nokta_id", "konum", "varis_dk", "yuk"}
+    assert set(rota["duraklar"][0]) == {"sira", "nokta_id", "konum", "gecilecek_noktalar", "varis_dk", "yuk"}
 
 
 def test_ihtiyac_senaryoyu_gunceller(istemci):
