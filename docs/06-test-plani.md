@@ -40,6 +40,8 @@ Tablodaki her değer 10 tekrarın ortalamasıdır. Kritik nokta yüzdesi, kritik
 
 Backend sürümü `b12a851`. [Ölçüm betiği](../data/t1_t2.py) FastAPI TestClient ve geçici veritabanıyla üç senaryoyu yükler. Her senaryoda iki yöntem için onar kez `POST /planlar` çağırır. [60 ölçümün ham verisi](../data/t1-t2.csv) karşılaştırma için saklanır.
 
+Optimize plan için arama süresi 5 saniyeyle sınırlıdır. [İkinci bilgisayardaki ölçümde](https://github.com/elifsara/yardimrota/pull/48#pullrequestreview-6523255080) S1 ve S3 sonuçları aynı çıktı. S2’de optimize planın ortalama teslim süresi 46,2 yerine 44,5 dakika, toplam mesafesi 96,7 yerine 84,3 km oldu. S2’nin talep karşılama oranları değişmedi. S2 süreleri T2 hesabına girmediği için iki testin sonucu da aynı kaldı.
+
 Backend bağımlılıkları kuruluysa depo kökünde PowerShell ile yeni bir çıktı alın.
 
 ```powershell
