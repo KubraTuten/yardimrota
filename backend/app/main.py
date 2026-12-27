@@ -86,6 +86,7 @@ def senaryo_yukle(senaryo: Senaryo) -> dict:
     with YAZMA_KILIDI, depo.baglan() as db:
         depo.senaryo_yaz(db, senaryo)
         depo.planlari_eskit(db, senaryo.id)
+        depo.ihtiyac_zamanlarini_sil(db, senaryo.id)
     return {"senaryo_id": senaryo.id}
 
 
@@ -130,15 +131,19 @@ def rota_getir(plan_id: str, arac_id: str) -> dict:
 
 @app.post("/ihtiyaclar", status_code=201)
 def ihtiyac_bildir(kayit: IhtiyacKaydi) -> JSONResponse:
-    """Noktanın ihtiyacını günceller. Mevcut planı değiştirmez, sonraki plana yansır."""
+    """Noktanın ihtiyacını günceller. Mevcut planı değiştirmez, sonraki plana yansır.
+
+    Noktanın daha yeni bir bildirimi varsa kayıt saklanır ama ihtiyacı değiştirmez.
+    """
     def isle(db) -> dict:
         senaryo = _senaryo(db, kayit.senaryo_id)
         nokta = next((n for n in senaryo.ihtiyac_noktalari if n.id == kayit.nokta_id), None)
         if nokta is None:
             raise ApiHatasi(404, "nokta_bulunamadi", f"{kayit.nokta_id} senaryoda yok")
         _malzeme_kontrol(senaryo, kayit.talep)
-        nokta.kisi, nokta.oncelik, nokta.talep = kayit.kisi, kayit.oncelik, kayit.talep
-        depo.senaryo_yaz(db, senaryo)
+        if depo.ihtiyac_guncel_mi(db, senaryo.id, nokta.id, kayit.zaman.timestamp()):
+            nokta.kisi, nokta.oncelik, nokta.talep = kayit.kisi, kayit.oncelik, kayit.talep
+            depo.senaryo_yaz(db, senaryo)
         return {}
     return _tek_kez(kayit, "ihtiyac", isle)
 
@@ -173,8 +178,9 @@ def yol_kapanmasi_bildir(kayit: YolKapanmasi) -> JSONResponse:
 def teslimat_bildir(kayit: TeslimatKaydi) -> JSONResponse:
     def isle(db) -> dict:
         plan = _plan(db, kayit.plan_id)
-        rota = _rota(plan, kayit.arac_id)
-        if not any(d["nokta_id"] == kayit.nokta_id for d in rota["duraklar"]):
+        _rota(plan, kayit.arac_id)
+        # Güncel rotaya bakılmaz: şoför çevrimdışıyken durak yol kapanmasıyla rotadan çıkmış olabilir.
+        if not depo.durak_planda_mi(db, kayit.plan_id, kayit.arac_id, kayit.nokta_id):
             raise ApiHatasi(404, "nokta_bulunamadi", f"{kayit.nokta_id} bu aracın rotasında yok")
         _malzeme_kontrol(_senaryo(db, plan["senaryo_id"]), kayit.teslim_edilen)
         depo.teslimat_yaz(db, str(kayit.cihaz_kayit_id), kayit.plan_id, kayit.arac_id, kayit.nokta_id)

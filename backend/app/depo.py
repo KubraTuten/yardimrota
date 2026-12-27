@@ -18,6 +18,16 @@ CREATE TABLE IF NOT EXISTS planlar (
     guncel INTEGER NOT NULL DEFAULT 1,  -- senaryo yeniden yüklenince 0 olur
     veri TEXT NOT NULL
 );
+-- Planın ilk hâlindeki duraklar; yeniden planlama rotadan durak çıkarsa da burada kalır.
+CREATE TABLE IF NOT EXISTS plan_duraklari (
+    plan_id TEXT NOT NULL, arac_id TEXT NOT NULL, nokta_id TEXT NOT NULL,
+    PRIMARY KEY (plan_id, arac_id, nokta_id)
+);
+-- Noktaya uygulanan en yeni ihtiyaç bildiriminin zamanı (epoch sn); geç ulaşan eski kayıt bunu ezmez.
+CREATE TABLE IF NOT EXISTS ihtiyac_zamanlari (
+    senaryo_id TEXT NOT NULL, nokta_id TEXT NOT NULL, zaman REAL NOT NULL,
+    PRIMARY KEY (senaryo_id, nokta_id)
+);
 CREATE TABLE IF NOT EXISTS saha_kayitlari (
     cihaz_kayit_id TEXT PRIMARY KEY,
     tur TEXT NOT NULL,                  -- ihtiyac | yol_kapanmasi | teslimat
@@ -51,6 +61,17 @@ def senaryo_oku(db, senaryo_id: str) -> Senaryo | None:
     return Senaryo.model_validate_json(satir[0]) if satir else None
 
 
+def ihtiyac_guncel_mi(db, senaryo_id: str, nokta_id: str, zaman: float) -> bool:
+    """Noktaya daha yeni bir bildirim uygulanmadıysa zamanı kaydeder ve True döner."""
+    return db.execute("""INSERT INTO ihtiyac_zamanlari VALUES (?, ?, ?)
+                         ON CONFLICT DO UPDATE SET zaman = excluded.zaman WHERE excluded.zaman >= zaman""",
+                      (senaryo_id, nokta_id, zaman)).rowcount == 1
+
+
+def ihtiyac_zamanlarini_sil(db, senaryo_id: str) -> None:
+    db.execute("DELETE FROM ihtiyac_zamanlari WHERE senaryo_id = ?", (senaryo_id,))
+
+
 def planlari_eskit(db, senaryo_id: str) -> None:
     db.execute("UPDATE planlar SET guncel = 0 WHERE senaryo_id = ?", (senaryo_id,))
 
@@ -60,7 +81,14 @@ def plan_ekle(db, plan: dict) -> dict:
                     (plan["senaryo_id"], plan["yontem"])).lastrowid
     plan = {"plan_id": f"p-{no:03d}", **plan}
     plan_guncelle(db, plan)
+    db.executemany("INSERT INTO plan_duraklari VALUES (?, ?, ?)",
+                   {(plan["plan_id"], r["arac_id"], d["nokta_id"]) for r in plan["araclar"] for d in r["duraklar"]})
     return plan
+
+
+def durak_planda_mi(db, plan_id: str, arac_id: str, nokta_id: str) -> bool:
+    return db.execute("SELECT 1 FROM plan_duraklari WHERE plan_id = ? AND arac_id = ? AND nokta_id = ?",
+                      (plan_id, arac_id, nokta_id)).fetchone() is not None
 
 
 def _plan_no(plan_id: str) -> int:
