@@ -44,6 +44,10 @@ S3'te önceden kapatılan yollarla plan üretmek, sürüş sırasında gelen yen
 
 Her denemede tarih, cihaz modeli, Android sürümü, uygulama ve sunucu sürümleri, ağ koşulları ve ölçüm dosyası kaydedilecek.
 
+## Ölçümlerin tekrarlanabilirliği
+
+Optimize plan için arama süresi 5 saniyeyle sınırlıdır. [İkinci bilgisayardaki ölçümde](https://github.com/elifsara/yardimrota/pull/48#pullrequestreview-6523255080) S1 ve S3 sonuçları aynı çıktı. S2’de optimize planın ortalama teslim süresi 46,2 yerine 44,5 dakika, toplam mesafesi 96,7 yerine 84,3 km oldu. S2’nin talep karşılama oranları değişmedi. S2 süreleri T2 hesabına girmediği için iki testin sonucu da aynı kaldı.
+
 ## Ölçüm kaynakları
 
 Deneyde [backend b12a851](https://github.com/elifsara/yardimrota/tree/b12a85167949815111f308c7c42a37f1b622c22a/backend) kullanıldı. [Ölçüm betiği](https://github.com/elifsara/yardimrota/blob/64e84947fd34541b147c570d40c6093d7583d4ea/data/t1_t2.py), [ham veriler](https://github.com/elifsara/yardimrota/blob/64e84947fd34541b147c570d40c6093d7583d4ea/data/t1-t2.csv) ve [ayrıntılı sonuç tablosu](https://github.com/elifsara/yardimrota/blob/64e84947fd34541b147c570d40c6093d7583d4ea/docs/06-test-plani.md) aynı ölçüm sürümüne aittir.
