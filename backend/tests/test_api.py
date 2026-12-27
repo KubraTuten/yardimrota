@@ -48,6 +48,20 @@ def test_ihtiyac_senaryoyu_gunceller(istemci):
     assert (n3["kisi"], n3["oncelik"], n3["talep"]) == (10, "kritik", {"su_l": 30})
 
 
+def test_gec_ulasan_eski_ihtiyac_yeniyi_ezmez(istemci):
+    def gonder(kisi, zaman):
+        y = istemci.post("/ihtiyaclar", json=ihtiyac(kisi=kisi, zaman=zaman))
+        assert (y.status_code, y.json()["durum"]) == (201, "islendi")
+        return istemci.get("/senaryolar/ornek").json()["ihtiyac_noktalari"][2]["kisi"]
+
+    assert gonder(200, "2027-02-01T11:00:00+03:00") == 200
+    assert gonder(50, "2027-02-01T10:00:00+03:00") == 200
+    assert gonder(60, "2027-02-01T07:30:00Z") == 200  # 10:30+03:00, saat dilimi farklı
+    assert gonder(210, "2027-02-01T11:30:00+03:00") == 210
+    istemci.post("/senaryolar", json=ornek_veri())  # yeniden yükleme zamanları da sıfırlar
+    assert gonder(50, "2027-02-01T10:00:00+03:00") == 50
+
+
 def test_tekrar_gelen_kayit_tek_kez_islenir(istemci):
     ilk = ihtiyac()
     yanit = istemci.post("/ihtiyaclar", json=ilk)
@@ -129,6 +143,19 @@ def test_teslimat(istemci):
     assert istemci.post("/teslimatlar", json=kayit).status_code == 201
     y = istemci.post("/teslimatlar", json={**kayit, "cihaz_kayit_id": str(uuid4()), "arac_id": "A9"})
     assert y.status_code == 404
+
+
+def test_rotadan_cikan_duragin_cevrimdisi_teslimati_kabul_edilir(istemci):
+    plan = plan_uret(istemci)
+    for uc in ("D1", "N02", "N03"):  # N01'e hiç yol kalmaz
+        istemci.post("/yol-kapanmalari", json=kapanma("N01", uc))
+    rota = istemci.get(f"/planlar/{plan['plan_id']}/araclar/A1/rota").json()
+    assert "N01" not in [d["nokta_id"] for d in rota["duraklar"]]
+    kayit = {"cihaz_kayit_id": str(uuid4()), "plan_id": plan["plan_id"], "arac_id": "A1",
+             "nokta_id": "N01", "teslim_edilen": {"su_l": 360}, "zaman": ZAMAN}
+    assert istemci.post("/teslimatlar", json=kayit).status_code == 201
+    y = istemci.post("/teslimatlar", json={**kayit, "cihaz_kayit_id": str(uuid4()), "nokta_id": "N99"})
+    assert (y.status_code, y.json()["hata"]) == (404, "nokta_bulunamadi")
 
 
 def test_hatalar_sozlesme_biciminde(istemci):
