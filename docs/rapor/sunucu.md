@@ -86,7 +86,7 @@ sequenceDiagram
   P-->>A: Rotası değişen araçlar
   A->>A: Plan sürümünü 1 artır
   A-->>S: Kayıt işlendi
-  F->>A: Sürüm değişti mi? (30 saniyede bir)
+  F->>A: Sürüm değişti mi? (5 saniyede bir)
   A-->>F: Yeni sürüm
   F->>A: Rotamı ver
   A-->>F: Güncel rota
@@ -106,7 +106,7 @@ Süreleri, testlerdeki senaryo üreticisiyle hazırlanan 4 örnekte ölçtük (3
 | Yol kapanması bildirimi ve yeniden planlama | 40 | 13 ms | 37 ms |
 | İhtiyaç bildirimi | 20 | 9 ms | 11 ms |
 
-**Yeniden planlama (T3):** 40 bildirimin hepsinde en az bir rota değişti ve yanıt en geç 37 milisaniyede döndü. Hedef 10 saniyedir. Şoför uygulaması sürümü 30 saniyede bir sorduğu için yeni rotanın ekrana gelmesi 30 saniyeyi bulabilir. T3 ölçülürken sürenin nerede biteceği netleştirilmelidir.
+**Yeniden planlama (T3):** 40 bildirimin hepsinde en az bir rota değişti ve yanıt en geç 37 milisaniyede döndü. Hedef 10 saniyedir. T3 süresi yeni rota şoförün ekranında görününce biter (karar K4). Bunun için şoför uygulaması sürümü 5 saniyede bir sorar, saha kayıtları da beklemeden gönderilir. Emülatör ve yerel sunucuyla yapılan ön denemede yeni rota ekrana 1,6–4,2 saniyede geldi. İki telefonla ölçüm ekranlar tamamlanınca yapılacak.
 
 **Kayıt bütünlüğü (T4):** 20 ihtiyaç kaydı gönderildi, sunucu kapatılıp yeniden açıldı ve aynı kayıtlar tekrar gönderildi. İkinci gönderimin hepsi "zaten işlendi" yanıtı aldı, veritabanında 20 kayıt kaldı. Bu yalnızca sunucu tarafını doğrular, uçak moduyla telefon testi ayrıca yapılacaktır.
 
