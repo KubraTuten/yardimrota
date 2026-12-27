@@ -51,6 +51,11 @@ def ozet(senaryo: Senaryo, rotalar: list[dict], cozum_suresi_sn: float) -> dict:
                          for n in grup for m, v in n.talep.items())
         return round(100 * karsilanan / talep, 1) if talep > EPS else 100.0
 
+    def ortalama_dk(grup) -> float:
+        sureler = [varis[n.id] for n in grup if n.id in varis]
+        return round(sum(sureler) / len(sureler), 1) if sureler else 0.0
+
+    kritikler = [n for n in senaryo.ihtiyac_noktalari if n.oncelik == "kritik"]
     karsilanmayan = []
     for n in senaryo.ihtiyac_noktalari:
         eksik = {m: _tam(v - verilen[n.id].get(m, 0)) for m, v in n.talep.items()
@@ -61,8 +66,9 @@ def ozet(senaryo: Senaryo, rotalar: list[dict], cozum_suresi_sn: float) -> dict:
         "karsilanmayan": karsilanmayan,
         "metrikler": {
             "karsilanan_talep_yuzde": yuzde(senaryo.ihtiyac_noktalari),
-            "kritik_karsilanan_yuzde": yuzde([n for n in senaryo.ihtiyac_noktalari if n.oncelik == "kritik"]),
-            "ortalama_teslim_dk": round(sum(varis.values()) / len(varis), 1) if varis else 0.0,
+            "kritik_karsilanan_yuzde": yuzde(kritikler),
+            "ortalama_teslim_dk": ortalama_dk(senaryo.ihtiyac_noktalari),
+            "kritik_ortalama_teslim_dk": ortalama_dk(kritikler),
             "en_uzun_teslim_dk": round(max(varis.values()), 1) if varis else 0.0,
             "toplam_km": round(sum(r["toplam_km"] for r in rotalar), 1),
             "cozum_suresi_sn": round(cozum_suresi_sn, 2),

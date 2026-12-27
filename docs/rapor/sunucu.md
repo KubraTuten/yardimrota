@@ -81,12 +81,13 @@ sequenceDiagram
   participant A as Sunucu
   participant P as Planlama motoru
   participant F as Şoför
+  S->>S: Kaydı telefondaki kuyruğa yaz
   S->>A: Yol kapandı (N03–N07)
   A->>P: Aktif planı yenile
   P-->>A: Rotası değişen araçlar
   A->>A: Plan sürümünü 1 artır
   A-->>S: Kayıt işlendi
-  F->>A: Sürüm değişti mi? (30 saniyede bir)
+  F->>A: Sürüm değişti mi? (5 saniyede bir)
   A-->>F: Yeni sürüm
   F->>A: Rotamı ver
   A-->>F: Güncel rota
@@ -96,7 +97,7 @@ Sürüm yalnızca en az bir aracın rotası değişirse artar. Şoför uygulamas
 
 ## 7. Doğrulama ve ilk ölçümler
 
-Sunucu tarafında 46 otomatik test var. Bunların 15'i API uçlarını sınar: tekrar gelen ve eşzamanlı kayıtlar, geç ulaşan bildirimler, yol kapanması, hata yanıtları. Testler, sunucu kodunu değiştiren her birleştirme isteğinde GitHub Actions üzerinde çalışır.
+Sunucu tarafında 61 otomatik test var. Bunların 15'i API uçlarını sınar: tekrar gelen ve eşzamanlı kayıtlar, geç ulaşan bildirimler, yol kapanması, hata yanıtları. Testler, sunucu kodunu değiştiren her birleştirme isteğinde GitHub Actions üzerinde çalışır.
 
 Süreleri, testlerdeki senaryo üreticisiyle hazırlanan 4 örnekte ölçtük (3 depo, 20 nokta, 5 araç). İstekler aynı bilgisayardan HTTP ile gönderildi, bu yüzden Wi-Fi gecikmesi dahil değildir.
 
@@ -106,9 +107,9 @@ Süreleri, testlerdeki senaryo üreticisiyle hazırlanan 4 örnekte ölçtük (3
 | Yol kapanması bildirimi ve yeniden planlama | 40 | 13 ms | 37 ms |
 | İhtiyaç bildirimi | 20 | 9 ms | 11 ms |
 
-**Yeniden planlama (T3):** 40 bildirimin hepsinde en az bir rota değişti ve yanıt en geç 37 milisaniyede döndü. Hedef 10 saniyedir. Şoför uygulaması sürümü 30 saniyede bir sorduğu için yeni rotanın ekrana gelmesi 30 saniyeyi bulabilir. T3 ölçülürken sürenin nerede biteceği netleştirilmelidir.
+**Yeniden planlama (T3):** 40 bildirimin hepsinde en az bir rota değişti ve yanıt en geç 37 milisaniyede döndü. Hedef 10 saniyedir. T3 süresi yeni rota şoförün ekranında görününce biter (karar K4). Bunun için şoför uygulaması sürümü 5 saniyede bir sorar, saha kayıtları da beklemeden gönderilir. Emülatör ve yerel sunucuyla yapılan ön denemede yeni rota ekrana 1,6–4,2 saniyede geldi. İki telefonla ölçüm ekranlar tamamlanınca yapılacak.
 
-**Kayıt bütünlüğü (T4):** 20 ihtiyaç kaydı gönderildi, sunucu kapatılıp yeniden açıldı ve aynı kayıtlar tekrar gönderildi. İkinci gönderimin hepsi "zaten işlendi" yanıtı aldı, veritabanında 20 kayıt kaldı. Bu yalnızca sunucu tarafını doğrular, uçak moduyla telefon testi ayrıca yapılacaktır.
+**Kayıt bütünlüğü (T4):** 20 ihtiyaç kaydı gönderildi, sunucu kapatılıp yeniden açıldı ve aynı kayıtlar tekrar gönderildi. İkinci gönderimin hepsi "zaten işlendi" yanıtı aldı, veritabanında 20 kayıt kaldı. Mobil uygulamanın kendi gönderme koduyla da denendi: üç kayıt (ihtiyaç, teslimat, yol kapanması) iki kez gönderildi, ikincisinde "zaten işlendi" yanıtı alındı. Uçak moduyla telefon testi ayrıca yapılacaktır.
 
 ## 8. Sınırlılıklar
 
@@ -116,4 +117,4 @@ Süreleri, testlerdeki senaryo üreticisiyle hazırlanan 4 örnekte ölçtük (3
 - Plan üretilirken sunucu diğer isteklere yanıt veremez. Ölçümlerde bu bekleme yaklaşık 4–5 saniyeydi. Gerçek kullanımda planlama ayrı bir süreçte çalıştırılmalıdır.
 - En yeni ihtiyaç bildirimi telefonun saatine göre seçilir. Saati yanlış olan bir telefon yanlış bildirimin geçerli kalmasına yol açabilir.
 - Rotadan çıkmış bir durağın geç gelen teslimatı kaydedilir, ama plan metriklerine yansımaz.
-- Yeni bir ihtiyaç bildirimi mevcut planı değiştirmez, bir sonraki plan üretiminde dikkate alınır.
+- Yeni bir ihtiyaç bildirimi mevcut planı değiştirmez, bir sonraki plan üretiminde dikkate alınır. Yeni plan da yapılmış teslimatları hesaba katmaz, bu yüzden teslimatlar başlamadan üretilmelidir.
