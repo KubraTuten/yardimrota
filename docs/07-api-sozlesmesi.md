@@ -1,6 +1,6 @@
 # 07 · API sözleşmesi
 
-**Durum: TASLAK.** 24 Ocak 2027'de Kübra (sunucu) ve Elif (mobil) tarafından, Rümeysa'nın plan çıktısı onayıyla dondurulur. Sonraki değişiklikler PR ile ve iki tarafın onayıyla yapılır.
+**Durum: TASLAK.** *Mobil ihtiyaçlarına göre ekler: Elif, 27.12.2026 (aktif plan, `surum`, kayıt yanıt kuralları).* 24 Ocak 2027'de Kübra (sunucu) ve Elif (mobil) tarafından, Rümeysa'nın plan çıktısı onayıyla dondurulur. Sonraki değişiklikler PR ile ve iki tarafın onayıyla yapılır.
 
 - Biçim: JSON, UTF-8. Zamanlar ISO 8601 (`2027-02-01T10:15:00+03:00`).
 - Miktarlar: `su_l` (litre), `gida_koli`, `battaniye`, `ilac_kiti` (adet).
@@ -10,10 +10,11 @@
 |---|---|---|---|
 | GET | `/saglik` | Hepsi | Sunucu ayakta mı |
 | POST | `/senaryolar` | Rua (test) | Senaryo JSON yükler → `{ "senaryo_id": "s1" }` |
-| GET | `/senaryolar/{senaryo_id}` | Mobil | Depolar, noktalar, araçlar (seçim listeleri için) |
+| GET | `/senaryolar/{senaryo_id}` | Mobil | Depolar, noktalar, araçlar (seçim listeleri için; yanıt senaryo JSON'unun aynısı) |
+| GET | `/senaryolar/{senaryo_id}/aktif-plan` | Mobil (şoför) | Şoförün kullanacağı güncel plan: `{ "plan_id": "p-001", "surum": 3, "arac_idleri": ["A1", "A2"] }`. Plan yoksa 404 `plan_yok` |
 | POST | `/ihtiyaclar` | Mobil (saha) | Bir noktanın güncel ihtiyacı |
 | POST | `/yol-kapanmalari` | Mobil (saha) | Kapalı yol bildirimi, ilgili rotalar yeniden planlanır |
-| POST | `/planlar` | Koordinatör / test | Plan üretir: `{ "senaryo_id": "s1", "yontem": "basit" \| "optimize" }` |
+| POST | `/planlar` | Koordinatör / test | Plan üretir: `{ "senaryo_id": "s1", "yontem": "basit" \| "optimize" }`. Son üretilen optimize plan senaryonun **aktif planı** olur |
 | GET | `/planlar/{plan_id}` | Hepsi | Plan + metrikler |
 | GET | `/planlar/{plan_id}/araclar/{arac_id}/rota` | Mobil (şoför) | Aracın durak listesi |
 | POST | `/teslimatlar` | Mobil (şoför) | Teslim onayı |
@@ -47,7 +48,8 @@
     { "sira": 1, "nokta_id": "N03", "konum": [38.6810, 39.2260], "varis_dk": 18,
       "yuk": { "su_l": 360, "gida_koli": 24, "battaniye": 120, "ilac_kiti": 6 } }
   ],
-  "toplam_km": 23.4
+  "toplam_km": 23.4,
+  "surum": 3
 }
 ```
 
@@ -78,3 +80,19 @@
 ```
 
 Hata yanıtı: `{ "hata": "nokta_bulunamadi", "mesaj": "N99 senaryoda yok" }` (HTTP 4xx).
+
+## Mobil kayıtların yanıt kuralları (POST /ihtiyaclar, /yol-kapanmalari, /teslimatlar)
+
+| Durum | HTTP | Gövde | Mobil ne yapar |
+|---|---|---|---|
+| Yeni kayıt işlendi | 201 | `{ "cihaz_kayit_id": "…", "durum": "islendi" }` | Kaydı yerel kuyruktan siler |
+| Aynı `cihaz_kayit_id` daha önce işlenmiş | 200 | `{ "cihaz_kayit_id": "…", "durum": "zaten_islendi" }` | Kaydı siler (başarı sayılır) |
+| Geçersiz veri (bilinmeyen nokta, negatif miktar…) | 400 / 404 / 422 | Hata yanıtı | Tekrar denemez, kaydı **hatalı** olarak işaretler, kullanıcıya gösterir |
+| Sunucu hatası | 5xx | – | Daha sonra tekrar dener (üstel bekleme) |
+| Ağ yok / zaman aşımı | – | – | Daha sonra tekrar dener |
+
+## Rota güncellemesi
+
+- Yol kapanması işlendiğinde etkilenen planın `surum` değeri 1 artar.
+- Şoför uygulaması `GET /senaryolar/{senaryo_id}/aktif-plan` ile `surum` değerini **30 sn'de bir** (ve ekranı aşağı çekince) sorar. Değer değişmişse rotayı yeniden çeker.
+- `POST /yol-kapanmalari` yanıtına isteğe bağlı olarak `"etkilenen_araclar": ["A1"]` eklenebilir.
