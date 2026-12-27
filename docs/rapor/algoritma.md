@@ -1,6 +1,6 @@
 # Algoritma
 
-> **Taslak.** Yazan: Rümeysa Akbulut. Bölüm 6'daki sayılar geçicidir, resmî S1–S3 senaryolarıyla yeniden ölçülecek.
+> Yazan: Rümeysa Akbulut.
 
 ## 1. Problem
 
@@ -35,7 +35,7 @@ Problemi iki aşamaya böldük. Önce öncelik kuralıyla miktarları, sonra rot
 
 ### 3.1 Mesafe ve süre
 
-İki nokta arasındaki mesafe, kuş uçuşu uzaklığın (haversine) 1,3 yol katsayısıyla çarpımıdır. Varış süresi, yol süresi ile önceki duraklardaki boşaltma sürelerinin (durak başına 10 dakika) toplamıdır. Yol kapalıysa araç başka bir nokta veya depo üzerinden, en kısa yoldan dolaşır (Floyd-Warshall).
+İki nokta arasındaki mesafe, kuş uçuşu uzaklığın (haversine) 1,3 yol katsayısıyla çarpımıdır. Varış süresi, yol süresi ile önceki duraklardaki boşaltma sürelerinin (durak başına 10 dakika) toplamıdır. Yol kapalıysa araç başka bir nokta veya depo üzerinden, en kısa yoldan dolaşır (Floyd-Warshall). Dolaşırken geçtiği noktalar rotaya sırasıyla yazılır, böylece harita çizgisi kapalı yolun üzerinden geçmez.
 
 ### 3.2 Aşama 1: Dağıtım
 
@@ -56,7 +56,7 @@ Bu aşama, çok depolu ve kapasite kısıtlı bir araç rotalama problemidir (CV
 - **Amaç:** Yolda geçen süreyi ve öncelik ağırlıklı varış sürelerini birlikte azaltmak. Bu yüzden kritik noktalar rotada öne çekilir.
 - **Taşınamayan yük:** Her şey araçlara sığmazsa önce düşük öncelikli teslimatlar bırakılır.
 - **Bölme:** Tek araca sığmayan talep birden fazla teslimata bölünür.
-- **Süre sınırı:** Çözücü 5 saniye çalışır ve o ana kadar bulduğu en iyi planı verir. Bunun en iyi plan olduğu garanti edilmez.
+- **Süre sınırı:** Çözücü 5 saniye çalışır ve o ana kadar bulduğu en iyi planı verir. Bunun en iyi plan olduğu garanti edilmez. 10'dan fazla duraklı bir rotanın sırası için ayrıca 0,5 saniye harcanır.
 
 Ardından her aracın durak sırası ayrıca iyileştirilir. En fazla 10 duraklı rotalarda en iyi sıra kesin olarak bulunur (dinamik programlama). Son adımda araçlarda kalan boş yer, karşılanmamış taleplerle doldurulur.
 
@@ -64,7 +64,7 @@ Ardından her aracın durak sırası ayrıca iyileştirilir. En fazla 10 durakl�
 
 ### 3.4 Yol kapandığında yeniden planlama
 
-Yalnızca kalan rotası kapanan yoldan geçen araçlar yeniden planlanır. Araç gerekirse kapalı yolun etrafından dolaşır. Teslim edilmiş duraklara dokunulmaz. Araçlar yola yüklü çıktığı için yükler araçlar arasında taşınmaz. Hiçbir yoldan ulaşılamayan duraklar rotadan çıkar ve "karşılanmayan" listesine yazılır.
+Yalnızca kalan rotası kapanan yoldan geçen araçlar yeniden planlanır. Araç gerekirse kapalı yolun etrafından dolaşır ve rotadaki geçilen noktalar da yenilenir. Teslim edilmiş duraklara dokunulmaz. Araçlar yola yüklü çıktığı için yükler araçlar arasında taşınmaz. Hiçbir yoldan ulaşılamayan duraklar rotadan çıkar ve "karşılanmayan" listesine yazılır.
 
 ## 4. Karşılaştırma için basit plan
 
@@ -74,9 +74,35 @@ Sonuçları ölçmek için bir de basit plan ürettik. Bu planda ilk boşalan ar
 
 Otomatik testler stok, kapasite, talep ve kapalı yol kurallarını plan çıktısı üzerinden ayrıca kontrol eder. Stok kıtlığı, 25 kapalı yol, ulaşılamayan nokta, araçsız senaryo ve OR-Tools'un sonuç vermemesi gibi durumlar da test edilir.
 
-## 6. İlk sonuçlar
+## 6. Sonuçlar
 
-Resmî senaryolar henüz hazır olmadığı için testlerdeki senaryo üreticisini kullandık (3 depo, 20 nokta, 5 araç). Her senaryo türünde 4 farklı örnek çalıştırdık. Tablodaki değerler bu 4 örneğin ortalamasıdır.
+### Resmî senaryolar
+
+S1, S2 ve S3 senaryolarında (3 depo, 20 nokta, 5 araç) her planı 10 kez ürettik. Tekrarlar arasında ortalama teslim süresi değişmedi.
+
+| Senaryo | Plan | Karşılanan talep | Kritik talep | Kritik ort. teslim (dk) | Ort. teslim (dk) | En uzun teslim (dk) | Toplam km | Çözüm süresi (sn) |
+|---|---|---|---|---|---|---|---|---|
+| S1 Temel | Basit | %100 | %100 | 39,5 | **27,4** | 63,1 | 60,9 | < 0,01 |
+| S1 Temel | Optimize | %100 | %100 | **11,7** | 29,3 | **59,0** | **58,9** | 5,0 |
+| S2 Stok kıtlığı | Basit | %70 | %35,7 | 28,5 | 18,3 | 36,8 | 36,0 | < 0,01 |
+| S2 Stok kıtlığı | Optimize | %70 | **%100** | 16,8 | 44,5 | 108,6 | 84,3 | 5,0 |
+| S3 Yol kapanması | Basit | %100 | %100 | 38,2 | **28,4** | 89,4 | 71,1 | < 0,01 |
+| S3 Yol kapanması | Optimize | %100 | %100 | **16,8** | 30,0 | **62,2** | **63,3** | 5,0 |
+
+| Test | Hedef | Sonuç | Durum |
+|---|---|---|---|
+| T1 | 3 senaryonun ortalamasında talep ≥ %90 | %90,0 | Geçti, tam sınırda |
+| T1 | S2'de kritik talep %100 | %100 | Geçti |
+| T2 | S1 ve S3'te kritik noktalara teslim ≥ %20 kısa | S1'de %70, S3'te %56 kısa | Geçti |
+| T5 | Çözüm süresi ≤ 30 sn | 5,0 sn | Geçti |
+
+**T1 neden sınırda?** S2'de stok talebin %70'i kadardır, hiçbir plan bundan fazlasını karşılayamaz. Optimize plan eldeki stoğun tamamını dağıttı ve kritik taleplerin hepsini karşıladı. Basit planda kritik taleplerin yalnızca %35,7'si karşılandı.
+
+**Önceliğin bedeli:** Bütün noktaların ortalama teslim süresi S1'de %7, S3'te %6 uzadı, çünkü araçlar önce kritik noktalara gidiyor. S2'de iki plan farklı sayıda noktaya ulaştığı için süreler karşılaştırılmaz.
+
+### İlk ölçümler (üretilmiş senaryolar)
+
+Resmî senaryolar hazırlanmadan önce testlerdeki senaryo üreticisini kullandık (3 depo, 20 nokta, 5 araç). Her senaryo türünde 4 farklı örnek çalıştırdık. Tablodaki değerler bu 4 örneğin ortalamasıdır.
 
 | Senaryo | Plan | Karşılanan talep | Kritik talep | Ort. teslim (dk) | Kritik ort. teslim (dk) | En uzun teslim (dk) | Toplam km |
 |---|---|---|---|---|---|---|---|
@@ -93,7 +119,34 @@ Optimize plan her örnekte yaklaşık 5 saniyede hazırlandı. Yeniden planlama 
 
 **Stok yetmediğinde (S2):** Optimize plan kritik taleplerin tamamını karşıladı, basit plan %69,1'inde kaldı. Bunun bedeli daha uzun yol ve daha uzun teslim süresi oldu. Süreler doğrudan karşılaştırılamaz, çünkü ortalamaya yalnızca malzeme ulaşan noktalar giriyor. Basit plan ortalama 14, optimize plan 19 noktaya ulaştı. Kritik 5 noktadan basit plan ortalama 3'üne, optimize plan 5'ine de gitti.
 
-**%20 hedefi neden tutmadı?** S1'in 3 örneğinde öncelikleri kapatıp yalnızca ortalama süreyi kısaltmayı denedik. Kazanç yine %10–18'de kaldı. Bu, hedefin bu senaryolar için yüksek olabileceğini gösteriyor. Ölçütün nasıl tanımlanacağına ekip karar verecek.
+**%20 hedefi neden tutmadı?** S1'in 3 örneğinde öncelikleri kapatıp yalnızca ortalama süreyi kısaltmayı denedik. Kazanç yine %10–18'de kaldı. Bu, hedefin bu senaryolar için yüksek olabileceğini gösteriyor.
+
+**Ölçüt değişikliği:** Bu sonuçları gördükten sonra ekip, ölçütü kritik noktaların ortalama teslim süresi olarak değiştirdi (karar K6). Gerekçe, yöntemin baştan kritik noktaları öne alacak şekilde tasarlanmış olmasıdır. Yeni ölçüt S1 ve S3'te değerlendirilir. Bütün noktaların ortalaması da raporlanmaya devam eder.
+
+### Daha büyük senaryolar
+
+Nokta sayısı artınca ne olduğunu görmek için aynı yöntemle daha büyük senaryolar ürettik. Her satır 3 örneğin ortalamasıdır. Nokta sayısının dörtte biri kadar yol kapalıdır, stok ve araç kapasitesi talebe yeter. İki plan da taleplerin tamamını karşıladı.
+
+Senaryolar `backend/tests/olcum_buyuk_senaryo.py` ile, her boyut için 1, 2 ve 3 tohum değerleriyle üretildi. Ölçümü tekrarlamak için:
+
+```
+cd backend && python tests/olcum_buyuk_senaryo.py 50 5 --tohum 1
+```
+
+İlk sayı nokta, ikincisi araç sayısıdır. Kıtlık denemeleri `--stok` ve `--kapasite` seçenekleriyle yapılır. Çözücü süreyle sınırlı çalıştığı için optimize planın sonuçları her çalıştırmada biraz değişebilir.
+
+| Nokta / araç | Plan süresi | Yeniden planlama | Ort. teslim, basit (dk) | Ort. teslim, optimize (dk) | Kritik ort., basit (dk) | Kritik ort., optimize (dk) | Km, basit | Km, optimize |
+|---|---|---|---|---|---|---|---|---|
+| 50 / 5 | 5,9 sn | 0,6 sn | 74,0 | 75,2 | 77,9 | **45,1** | 155,0 | 141,7 |
+| 75 / 5 | 7,6 sn | 0,5 sn | 103,9 | 106,8 | 108,4 | **56,9** | 197,1 | 180,1 |
+| 100 / 10 | 6,3 sn | 0,6 sn | 72,9 | 70,5 | 70,2 | **35,7** | 333,5 | 227,6 |
+| 150 / 10 | 10,3 sn | 0,7 sn | 97,4 | 100,6 | 95,4 | **46,4** | 347,0 | 297,4 |
+
+**Süre:** İlk sürümde uzun rotalı her araç için ayrıca 5 saniye harcanıyordu ve 150 noktalı bir örnekte plan 55 saniyede hazırlanıyordu. Bu süreyi 0,5 saniyeye indirince aynı örnek yaklaşık 10 saniyede çözüldü. Tek araçlık 12 denemede öncelik ağırlıklı teslim süresi 20 durağa kadar değişmedi, 30 durakta en fazla %2,3 uzadı.
+
+Stok veya araç kapasitesi yetmediğinde planlama daha uzun sürüyor, çünkü boş yerler doldurulurken uzun rotalar yeniden sıralanıyor. 50–150 noktalı 8 örnekte süre 8–21 saniye oldu ve 30 saniyelik sınırın altında kaldı. Hepsinde kritik taleplerin tamamı karşılandı.
+
+**Teslim süresi:** Optimize plan kritik noktalara ortalama %42–51 daha kısa sürede ulaştı ve kazanç 12 örneğin hepsinde görüldü (%33–54). Bütün noktaların ortalaması ise 12 örneğin 8'inde basit plandan biraz uzun çıktı. Yöntem, bütün noktaların ortalamasını değil öncelik ağırlıklı süreyi kısalttığı için bu beklenen bir sonuçtur.
 
 ## 7. Sınırlılıklar
 
