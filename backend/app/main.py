@@ -1,16 +1,78 @@
-"""YardımRota API iskeleti. Sözleşme: docs/07-api-sozlesmesi.md
+"""YardımRota API. Sözleşme: docs/07-api-sozlesmesi.md
 
 Sorumlu: Kübra (API, veritabanı). Planlama fonksiyonları app/planlama/ altında, sorumlu Rümeysa.
-TODO işaretli uçlar İP-3 kapsamında doldurulacak.
+Kayıt katmanı: depo.py
 """
-from fastapi import FastAPI, HTTPException
+from threading import Lock
 
-from .models import PlanIstegi, Senaryo
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
-app = FastAPI(title="YardımRota", version="0.1.0")
+from . import depo, planlama
+from .models import IhtiyacKaydi, PlanIstegi, SahaKaydi, Senaryo, TeslimatKaydi, YolKapanmasi
 
-# Geçici bellek içi depo; İP-3'te SQLite'a taşınacak.
-SENARYOLAR: dict[str, Senaryo] = {}
+app = FastAPI(title="YardımRota", version="0.2.0")
+
+# Yazmalar sırayla işlenir: aynı cihaz_kayit_id eşzamanlı gelse de tek kez işlenir.
+YAZMA_KILIDI = Lock()
+
+
+class ApiHatasi(Exception):
+    def __init__(self, durum: int, hata: str, mesaj: str):
+        self.durum, self.hata, self.mesaj = durum, hata, mesaj
+
+
+@app.exception_handler(ApiHatasi)
+def api_hatasi(_: Request, h: ApiHatasi) -> JSONResponse:
+    return JSONResponse({"hata": h.hata, "mesaj": h.mesaj}, status_code=h.durum)
+
+
+@app.exception_handler(RequestValidationError)
+def dogrulama_hatasi(_: Request, h: RequestValidationError) -> JSONResponse:
+    mesaj = "; ".join(f"{'.'.join(str(y) for y in e['loc'][1:])}: {e['msg']}".lstrip(": ") for e in h.errors())
+    return JSONResponse({"hata": "gecersiz_istek", "mesaj": mesaj}, status_code=422)
+
+
+def _senaryo(db, senaryo_id: str) -> Senaryo:
+    senaryo = depo.senaryo_oku(db, senaryo_id)
+    if senaryo is None:
+        raise ApiHatasi(404, "senaryo_bulunamadi", f"{senaryo_id} yok")
+    return senaryo
+
+
+def _plan(db, plan_id: str) -> dict:
+    plan = depo.plan_oku(db, plan_id)
+    if plan is None:
+        raise ApiHatasi(404, "plan_bulunamadi", f"{plan_id} yok")
+    return plan
+
+
+def _rota(plan: dict, arac_id: str) -> dict:
+    for rota in plan["araclar"]:
+        if rota["arac_id"] == arac_id:
+            return rota
+    raise ApiHatasi(404, "arac_bulunamadi", f"{arac_id} planda yok")
+
+
+def _malzeme_kontrol(senaryo: Senaryo, miktarlar: dict) -> None:
+    bilinmeyen = sorted(set(miktarlar) - set(senaryo.malzemeler))
+    if bilinmeyen:
+        raise ApiHatasi(400, "bilinmeyen_malzeme", f"Senaryoda olmayan malzeme: {', '.join(bilinmeyen)}")
+
+
+def _tek_kez(kayit: SahaKaydi, tur: str, isle) -> JSONResponse:
+    """Yeni kayıt 201 `islendi`; aynı cihaz_kayit_id tekrar gelirse işlemeden 200 `zaten_islendi`."""
+    kayit_id = str(kayit.cihaz_kayit_id)
+    with YAZMA_KILIDI, depo.baglan() as db:
+        onceki = depo.saha_kaydi_oku(db, kayit_id)
+        if onceki:
+            if onceki[0] != tur:
+                raise ApiHatasi(400, "kayit_kimligi_cakisti", f"{kayit_id} başka türde bir kayıtta kullanılmış")
+            return JSONResponse({**onceki[1], "durum": "zaten_islendi"})
+        yanit = {"cihaz_kayit_id": kayit_id, "durum": "islendi", **isle(db)}
+        depo.saha_kaydi_yaz(db, kayit_id, tur, kayit.model_dump_json(), yanit)
+        return JSONResponse(yanit, status_code=201)
 
 
 @app.get("/saglik")
@@ -20,21 +82,107 @@ def saglik() -> dict:
 
 @app.post("/senaryolar")
 def senaryo_yukle(senaryo: Senaryo) -> dict:
-    SENARYOLAR[senaryo.id] = senaryo
+    """Aynı kimlikle yeniden yükleme senaryoyu ilk hâline döndürür."""
+    with YAZMA_KILIDI, depo.baglan() as db:
+        depo.senaryo_yaz(db, senaryo)
+        depo.planlari_eskit(db, senaryo.id)
+        depo.ihtiyac_zamanlarini_sil(db, senaryo.id)
     return {"senaryo_id": senaryo.id}
 
 
 @app.get("/senaryolar/{senaryo_id}")
 def senaryo_getir(senaryo_id: str) -> Senaryo:
-    if senaryo_id not in SENARYOLAR:
-        raise HTTPException(404, detail={"hata": "senaryo_bulunamadi", "mesaj": f"{senaryo_id} yok"})
-    return SENARYOLAR[senaryo_id]
+    with depo.baglan() as db:
+        return _senaryo(db, senaryo_id)
 
 
-@app.post("/planlar", status_code=501)
+@app.get("/senaryolar/{senaryo_id}/aktif-plan")
+def aktif_plan_getir(senaryo_id: str) -> dict:
+    """Şoförün kullanacağı plan: senaryonun son optimize planı."""
+    with depo.baglan() as db:
+        _senaryo(db, senaryo_id)
+        plan = depo.aktif_plan(db, senaryo_id)
+    if plan is None:
+        raise ApiHatasi(404, "plan_yok", f"{senaryo_id} için optimize plan üretilmemiş")
+    return {"plan_id": plan["plan_id"], "surum": plan["surum"],
+            "arac_idleri": [r["arac_id"] for r in plan["araclar"]]}
+
+
+@app.post("/planlar")
 def plan_uret(istek: PlanIstegi) -> dict:
-    # TODO (İP-3): Aşama 1 dağıtım + Aşama 2 CVRP + metrikler
-    raise HTTPException(501, detail={"hata": "henuz_yok", "mesaj": "Planlama motoru İP-3'te gelecek"})
+    with YAZMA_KILIDI, depo.baglan() as db:
+        senaryo = _senaryo(db, istek.senaryo_id)
+        cikti = planlama.plan_uret(senaryo, istek.yontem)
+        return depo.plan_ekle(db, {"senaryo_id": senaryo.id, "yontem": istek.yontem, "surum": 1, **cikti})
 
 
-# TODO (İP-3): /ihtiyaclar, /yol-kapanmalari, /teslimatlar, /planlar/{id}, rota uçları
+@app.get("/planlar/{plan_id}")
+def plan_getir(plan_id: str) -> dict:
+    with depo.baglan() as db:
+        return _plan(db, plan_id)
+
+
+@app.get("/planlar/{plan_id}/araclar/{arac_id}/rota")
+def rota_getir(plan_id: str, arac_id: str) -> dict:
+    with depo.baglan() as db:
+        plan = _plan(db, plan_id)
+        return {"plan_id": plan_id, **_rota(plan, arac_id), "surum": plan["surum"]}
+
+
+@app.post("/ihtiyaclar", status_code=201)
+def ihtiyac_bildir(kayit: IhtiyacKaydi) -> JSONResponse:
+    """Noktanın ihtiyacını günceller. Mevcut planı değiştirmez, sonraki plana yansır.
+
+    Noktanın daha yeni bir bildirimi varsa kayıt saklanır ama ihtiyacı değiştirmez.
+    """
+    def isle(db) -> dict:
+        senaryo = _senaryo(db, kayit.senaryo_id)
+        nokta = next((n for n in senaryo.ihtiyac_noktalari if n.id == kayit.nokta_id), None)
+        if nokta is None:
+            raise ApiHatasi(404, "nokta_bulunamadi", f"{kayit.nokta_id} senaryoda yok")
+        _malzeme_kontrol(senaryo, kayit.talep)
+        if depo.ihtiyac_guncel_mi(db, senaryo.id, nokta.id, kayit.zaman.timestamp()):
+            nokta.kisi, nokta.oncelik, nokta.talep = kayit.kisi, kayit.oncelik, kayit.talep
+            depo.senaryo_yaz(db, senaryo)
+        return {}
+    return _tek_kez(kayit, "ihtiyac", isle)
+
+
+@app.post("/yol-kapanmalari", status_code=201)
+def yol_kapanmasi_bildir(kayit: YolKapanmasi) -> JSONResponse:
+    """Yolu kapatır; aktif planda bu yolu kullanan araçların kalan rotasını yeniler."""
+    def isle(db) -> dict:
+        senaryo = _senaryo(db, kayit.senaryo_id)
+        kimlikler = {k.id for k in [*senaryo.depolar, *senaryo.ihtiyac_noktalari]}
+        for k in (kayit.a, kayit.b):
+            if k not in kimlikler:
+                raise ApiHatasi(404, "nokta_bulunamadi", f"{k} senaryoda yok")
+        if kayit.a == kayit.b:
+            raise ApiHatasi(400, "gecersiz_yol", "Yolun iki ucu aynı olamaz")
+        if not any({x, y} == {kayit.a, kayit.b} for x, y in senaryo.kapali_yollar):
+            senaryo.kapali_yollar.append((kayit.a, kayit.b))
+            depo.senaryo_yaz(db, senaryo)
+        plan = depo.aktif_plan(db, senaryo.id)
+        if plan is None:
+            return {"etkilenen_araclar": []}
+        degisen = planlama.yeniden_planla(senaryo, plan, kayit.a, kayit.b,
+                                       depo.teslim_edilenler(db, plan["plan_id"]))
+        if degisen:
+            plan["surum"] += 1
+            depo.plan_guncelle(db, plan)
+        return {"etkilenen_araclar": degisen}
+    return _tek_kez(kayit, "yol_kapanmasi", isle)
+
+
+@app.post("/teslimatlar", status_code=201)
+def teslimat_bildir(kayit: TeslimatKaydi) -> JSONResponse:
+    def isle(db) -> dict:
+        plan = _plan(db, kayit.plan_id)
+        _rota(plan, kayit.arac_id)
+        # Güncel rotaya bakılmaz: şoför çevrimdışıyken durak yol kapanmasıyla rotadan çıkmış olabilir.
+        if not depo.durak_planda_mi(db, kayit.plan_id, kayit.arac_id, kayit.nokta_id):
+            raise ApiHatasi(404, "nokta_bulunamadi", f"{kayit.nokta_id} bu aracın rotasında yok")
+        _malzeme_kontrol(_senaryo(db, plan["senaryo_id"]), kayit.teslim_edilen)
+        depo.teslimat_yaz(db, str(kayit.cihaz_kayit_id), kayit.plan_id, kayit.arac_id, kayit.nokta_id)
+        return {}
+    return _tek_kez(kayit, "teslimat", isle)
