@@ -65,9 +65,19 @@
 }
 ```
 
-`GET /planlar/{plan_id}` yanıtındaki metrikler
+`POST /planlar` ve `GET /planlar/{plan_id}` yanıtı (ikisi aynı)
 ```json
 {
+  "plan_id": "p-001",
+  "senaryo_id": "s1",
+  "yontem": "optimize",
+  "surum": 1,
+  "araclar": [
+    { "arac_id": "A1", "duraklar": [ "… rota yanıtındaki duraklarla aynı biçim …" ], "toplam_km": 23.4 }
+  ],
+  "karsilanmayan": [
+    { "nokta_id": "N03", "oncelik": "normal", "eksik": { "su_l": 26, "gida_koli": 2 } }
+  ],
   "metrikler": {
     "karsilanan_talep_yuzde": 93.5,
     "kritik_karsilanan_yuzde": 100.0,
@@ -80,6 +90,18 @@
 ```
 
 Hata yanıtı: `{ "hata": "nokta_bulunamadi", "mesaj": "N99 senaryoda yok" }` (HTTP 4xx).
+
+| `hata` | HTTP | Ne zaman |
+|---|---|---|
+| `senaryo_bulunamadi` | 404 | Senaryo yüklenmemiş |
+| `plan_yok` | 404 | Senaryonun aktif planı yok |
+| `plan_bulunamadi` | 404 | Bu kimlikte plan yok |
+| `arac_bulunamadi` | 404 | Araç planda yok |
+| `nokta_bulunamadi` | 404 | Nokta senaryoda ya da aracın rotasında yok |
+| `bilinmeyen_malzeme` | 400 | Senaryoda tanımlı olmayan malzeme kodu |
+| `gecersiz_yol` | 400 | Yolun iki ucu aynı |
+| `kayit_kimligi_cakisti` | 400 | Aynı `cihaz_kayit_id` başka türde bir kayıtta kullanılmış |
+| `gecersiz_istek` | 422 | Eksik alan, yanlış tür veya negatif miktar |
 
 ## Mobil kayıtların yanıt kuralları (POST /ihtiyaclar, /yol-kapanmalari, /teslimatlar)
 
@@ -94,8 +116,11 @@ Hata yanıtı: `{ "hata": "nokta_bulunamadi", "mesaj": "N99 senaryoda yok" }` (H
 
 `POST /ihtiyaclar` için ek kural: Aynı nokta için birden çok bildirim gelirse `zaman` değeri en yeni olan geçerlidir. Geç ulaşan eski bildirim saklanır ama ihtiyacı değiştirmez, yanıtı yine 201 `islendi` olur. Senaryo yeniden yüklenince bu karşılaştırma sıfırlanır.
 
+`POST /teslimatlar` için ek kural: Durak, plan üretildiğinde bu aracın rotasındaysa teslimat kabul edilir. Şoför çevrimdışıyken yol kapanması yüzünden rotadan çıkmış olsa da kayıt kaybolmaz.
+
 ## Rota güncellemesi
 
-- Yol kapanması işlendiğinde etkilenen planın `surum` değeri 1 artar.
+- Yol kapanması işlendiğinde aktif planda en az bir aracın rotası değişirse `surum` değeri 1 artar. Hiçbir rota değişmezse aynı kalır.
+- `POST /ihtiyaclar` mevcut planı ve `surum` değerini değiştirmez, bir sonraki `POST /planlar` çağrısına yansır.
 - Şoför uygulaması `GET /senaryolar/{senaryo_id}/aktif-plan` ile `surum` değerini **30 sn'de bir** (ve ekranı aşağı çekince) sorar. Değer değişmişse rotayı yeniden çeker.
 - `POST /yol-kapanmalari` yanıtına isteğe bağlı olarak `"etkilenen_araclar": ["A1"]` eklenebilir.
