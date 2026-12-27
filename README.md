@@ -45,6 +45,7 @@ Kimin hangi hafta ne yapacağı → **[docs/02-roller-ve-gorevler.md](docs/02-ro
 | [05 Teknik tasarım](docs/05-teknik-tasarim.md) | 3 alternatif, karar tablosu, blok şema, veri modeli |
 | [06 Test planı](docs/06-test-plani.md) | Test senaryoları ve kabul sınırları |
 | [07 API sözleşmesi](docs/07-api-sozlesmesi.md) | Mobil uygulama ile sunucu arasındaki uç noktalar |
+| [Toplantı notları](docs/toplanti-notlari.md) | Gündem, haftalık notlar, karar kaydı |
 | [Senaryo veri biçimi](data/README.md) | Senaryo JSON şeması ve küçük örnek |
 
 ## Repo yapısı
