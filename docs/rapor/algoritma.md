@@ -35,7 +35,7 @@ Problemi iki aşamaya böldük. Önce öncelik kuralıyla miktarları, sonra rot
 
 ### 3.1 Mesafe ve süre
 
-İki nokta arasındaki mesafe, kuş uçuşu uzaklığın (haversine) 1,3 yol katsayısıyla çarpımıdır. Varış süresi, yol süresi ile önceki duraklardaki boşaltma sürelerinin (durak başına 10 dakika) toplamıdır. Yol kapalıysa araç başka bir nokta veya depo üzerinden, en kısa yoldan dolaşır (Floyd-Warshall).
+İki nokta arasındaki mesafe, kuş uçuşu uzaklığın (haversine) 1,3 yol katsayısıyla çarpımıdır. Varış süresi, yol süresi ile önceki duraklardaki boşaltma sürelerinin (durak başına 10 dakika) toplamıdır. Yol kapalıysa araç başka bir nokta veya depo üzerinden, en kısa yoldan dolaşır (Floyd-Warshall). Dolaşırken geçtiği noktalar rotaya sırasıyla yazılır, böylece harita çizgisi kapalı yolun üzerinden geçmez.
 
 ### 3.2 Aşama 1: Dağıtım
 
@@ -56,7 +56,7 @@ Bu aşama, çok depolu ve kapasite kısıtlı bir araç rotalama problemidir (CV
 - **Amaç:** Yolda geçen süreyi ve öncelik ağırlıklı varış sürelerini birlikte azaltmak. Bu yüzden kritik noktalar rotada öne çekilir.
 - **Taşınamayan yük:** Her şey araçlara sığmazsa önce düşük öncelikli teslimatlar bırakılır.
 - **Bölme:** Tek araca sığmayan talep birden fazla teslimata bölünür.
-- **Süre sınırı:** Çözücü 5 saniye çalışır ve o ana kadar bulduğu en iyi planı verir. Bunun en iyi plan olduğu garanti edilmez.
+- **Süre sınırı:** Çözücü 5 saniye çalışır ve o ana kadar bulduğu en iyi planı verir. Bunun en iyi plan olduğu garanti edilmez. 10'dan fazla duraklı bir rotanın sırası için ayrıca 0,5 saniye harcanır.
 
 Ardından her aracın durak sırası ayrıca iyileştirilir. En fazla 10 duraklı rotalarda en iyi sıra kesin olarak bulunur (dinamik programlama). Son adımda araçlarda kalan boş yer, karşılanmamış taleplerle doldurulur.
 
@@ -64,7 +64,7 @@ Ardından her aracın durak sırası ayrıca iyileştirilir. En fazla 10 durakl�
 
 ### 3.4 Yol kapandığında yeniden planlama
 
-Yalnızca kalan rotası kapanan yoldan geçen araçlar yeniden planlanır. Araç gerekirse kapalı yolun etrafından dolaşır. Teslim edilmiş duraklara dokunulmaz. Araçlar yola yüklü çıktığı için yükler araçlar arasında taşınmaz. Hiçbir yoldan ulaşılamayan duraklar rotadan çıkar ve "karşılanmayan" listesine yazılır.
+Yalnızca kalan rotası kapanan yoldan geçen araçlar yeniden planlanır. Araç gerekirse kapalı yolun etrafından dolaşır ve rotadaki geçilen noktalar da yenilenir. Teslim edilmiş duraklara dokunulmaz. Araçlar yola yüklü çıktığı için yükler araçlar arasında taşınmaz. Hiçbir yoldan ulaşılamayan duraklar rotadan çıkar ve "karşılanmayan" listesine yazılır.
 
 ## 4. Karşılaştırma için basit plan
 
@@ -94,6 +94,21 @@ Optimize plan her örnekte yaklaşık 5 saniyede hazırlandı. Yeniden planlama 
 **Stok yetmediğinde (S2):** Optimize plan kritik taleplerin tamamını karşıladı, basit plan %69,1'inde kaldı. Bunun bedeli daha uzun yol ve daha uzun teslim süresi oldu. Süreler doğrudan karşılaştırılamaz, çünkü ortalamaya yalnızca malzeme ulaşan noktalar giriyor. Basit plan ortalama 14, optimize plan 19 noktaya ulaştı. Kritik 5 noktadan basit plan ortalama 3'üne, optimize plan 5'ine de gitti.
 
 **%20 hedefi neden tutmadı?** S1'in 3 örneğinde öncelikleri kapatıp yalnızca ortalama süreyi kısaltmayı denedik. Kazanç yine %10–18'de kaldı. Bu, hedefin bu senaryolar için yüksek olabileceğini gösteriyor. Ölçütün nasıl tanımlanacağına ekip karar verecek.
+
+### Daha büyük senaryolar
+
+Nokta sayısı artınca ne olduğunu görmek için aynı yöntemle daha büyük senaryolar ürettik. Her satır 3 örneğin ortalamasıdır. Nokta sayısının dörtte biri kadar yol kapalıdır, stok ve araç kapasitesi talebe yeter. İki plan da taleplerin tamamını karşıladı.
+
+| Nokta / araç | Plan süresi | Yeniden planlama | Ort. teslim, basit (dk) | Ort. teslim, optimize (dk) | Kritik ort., basit (dk) | Kritik ort., optimize (dk) | Km, basit | Km, optimize |
+|---|---|---|---|---|---|---|---|---|
+| 50 / 5 | 5,9 sn | 0,6 sn | 74,0 | 75,2 | 77,9 | **45,1** | 155,0 | 141,7 |
+| 75 / 5 | 7,6 sn | 0,5 sn | 103,9 | 106,8 | 108,4 | **56,9** | 197,1 | 180,1 |
+| 100 / 10 | 6,3 sn | 0,6 sn | 72,9 | 70,5 | 70,2 | **35,7** | 333,5 | 227,6 |
+| 150 / 10 | 10,3 sn | 0,7 sn | 97,4 | 100,6 | 95,4 | **46,4** | 347,0 | 297,4 |
+
+**Süre:** İlk sürümde uzun rotalı her araç için ayrıca 5 saniye harcanıyordu ve 150 noktalı bir örnekte plan 55 saniyede hazırlanıyordu. Bu süreyi 0,5 saniyeye indirince aynı örnek yaklaşık 10 saniyede çözüldü. Tek araçlık 12 denemede öncelik ağırlıklı teslim süresi 20 durağa kadar değişmedi, 30 durakta en fazla %2,3 uzadı.
+
+**Teslim süresi:** Optimize plan kritik noktalara ortalama %42–51 daha kısa sürede ulaştı ve kazanç 12 örneğin hepsinde görüldü (%33–54). Bütün noktaların ortalaması ise 12 örneğin 8'inde basit plandan biraz uzun çıktı. Yöntem, bütün noktaların ortalamasını değil öncelik ağırlıklı süreyi kısalttığı için bu beklenen bir sonuçtur.
 
 ## 7. Sınırlılıklar
 
