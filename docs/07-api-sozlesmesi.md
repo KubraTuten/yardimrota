@@ -85,12 +85,15 @@
     "karsilanan_talep_yuzde": 93.5,
     "kritik_karsilanan_yuzde": 100.0,
     "ortalama_teslim_dk": 41.2,
+    "kritik_ortalama_teslim_dk": 24.6,
     "en_uzun_teslim_dk": 96.0,
     "toplam_km": 118.7,
     "cozum_suresi_sn": 4.1
   }
 }
 ```
+
+`ortalama_teslim_dk` bütün noktaların, `kritik_ortalama_teslim_dk` yalnızca kritik noktaların ortalamasıdır (T2, karar K6). Hiç malzeme alamayan nokta ikisine de girmez. Malzeme alan nokta yoksa değer 0'dır.
 
 Hata yanıtı: `{ "hata": "nokta_bulunamadi", "mesaj": "N99 senaryoda yok" }` (HTTP 4xx).
 
