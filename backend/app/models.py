@@ -1,17 +1,20 @@
 """Senaryo veri modelleri. Biçim: data/README.md"""
-from typing import Literal
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
 Oncelik = Literal["kritik", "yuksek", "normal"]
 Konum = tuple[float, float]  # (enlem, boylam)
+Miktar = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 
 
 class Depo(BaseModel):
     id: str
     ad: str
     konum: Konum
-    stok: dict[str, float]
+    stok: dict[str, Miktar]
 
 
 class IhtiyacNoktasi(BaseModel):
@@ -20,7 +23,7 @@ class IhtiyacNoktasi(BaseModel):
     konum: Konum
     kisi: int = Field(ge=0)
     oncelik: Oncelik
-    talep: dict[str, float]
+    talep: dict[str, Miktar]
 
 
 class Arac(BaseModel):
@@ -33,7 +36,7 @@ class Arac(BaseModel):
 class Senaryo(BaseModel):
     id: str
     ad: str
-    malzemeler: dict[str, float]  # malzeme kodu -> birim ağırlık (kg)
+    malzemeler: dict[str, Annotated[float, Field(gt=0)]]  # malzeme kodu -> birim ağırlık (kg)
     depolar: list[Depo]
     ihtiyac_noktalari: list[IhtiyacNoktasi]
     araclar: list[Arac]
@@ -44,6 +47,10 @@ class Senaryo(BaseModel):
     def kimlikler_tutarli(self) -> "Senaryo":
         depo_idleri = {d.id for d in self.depolar}
         tum_idler = depo_idleri | {n.id for n in self.ihtiyac_noktalari}
+        if len(tum_idler) != len(self.depolar) + len(self.ihtiyac_noktalari):
+            raise ValueError("Depo ve nokta kimlikleri benzersiz olmalı")
+        if len({a.id for a in self.araclar}) != len(self.araclar):
+            raise ValueError("Araç kimlikleri benzersiz olmalı")
         for a in self.araclar:
             if a.depo not in depo_idleri:
                 raise ValueError(f"{a.id} aracının deposu yok: {a.depo}")
@@ -62,3 +69,30 @@ class Senaryo(BaseModel):
 class PlanIstegi(BaseModel):
     senaryo_id: str
     yontem: Literal["basit", "optimize"] = "optimize"
+
+
+class SahaKaydi(BaseModel):
+    """Mobilden gelen her kayıt; aynı cihaz_kayit_id ikinci kez işlenmez."""
+    cihaz_kayit_id: UUID
+    zaman: datetime
+
+
+class IhtiyacKaydi(SahaKaydi):
+    senaryo_id: str
+    nokta_id: str
+    kisi: int = Field(ge=0)
+    oncelik: Oncelik
+    talep: dict[str, Miktar]
+
+
+class YolKapanmasi(SahaKaydi):
+    senaryo_id: str
+    a: str
+    b: str
+
+
+class TeslimatKaydi(SahaKaydi):
+    plan_id: str
+    arac_id: str
+    nokta_id: str
+    teslim_edilen: dict[str, Miktar]
