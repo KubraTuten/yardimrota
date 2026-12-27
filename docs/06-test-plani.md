@@ -1,14 +1,25 @@
 # 06 · Test planı
 
-Testleri Rua yürütür, sonuç tablosunu o doldurur. Her test S1, S2, S3 senaryolarında **basit plan** ve **optimize plan** için ayrı çalıştırılır.
+Rua, S1–S3 için **basit plan** ve **optimize plan** sonuçlarını ayrı kaydeder. T2 yalnızca S1 ve S3'ü kapsar. T3 ve T4 mobil uygulamada ölçülür.
 
 | Test | Ölçülen değer | Kabul sınırı | Yöntem | Sorumlu |
 |---|---|---|---|---|
 | T1 | Karşılanan talep (%) | Optimize planda ≥ %90 (3 senaryonun ortalaması); S2'de kritik noktalar %100 | `POST /planlar` sonucu metrikleri | Rua + Rümeysa |
-| T2 | Ortalama teslim süresi | Basit plana göre ≥ %20 kısa | Aynı senaryo, 10 tekrar, ortalama | Rua + Rümeysa |
-| T3 | Yeniden planlama süresi | Yol kapanması bildiriminden yeni rotaya ≤ 10 sn | S3, mobilden kapanma bildirimi, zaman damgaları | Rua + Kübra + Elif |
+| T2 | Kritik noktaların ortalama teslim süresi | Basit plana göre ≥ %20 kısa | S1 ve S3, yöntem başına 10 tekrar | Rua + Rümeysa |
+| T3 | Yeniden planlama süresi | Bildirimden şoför ekranında yeni rotanın görünmesine ≤ 10 sn | S3'te aktif rotadaki açık bir yolu mobilden kapatıp iki zamanı kaydet | Rua + Kübra + Elif |
 | T4 | Çevrimdışı kayıt bütünlüğü | Uçak modunda girilen 20 kaydın 20'si sunucuya **bir kez** ulaşır | Uçak modu → kayıt → bağlantı → sunucuda sayım | Elif + Kübra + Rua |
 | T5 (isteğe bağlı) | Çözüm süresi | S1–S3'te ≤ 30 sn | Zamanlayıcı | Rümeysa |
+
+## Kritik noktalarda teslim süresi
+
+[K6 kararına](toplanti-notlari.md) göre her tekrarda kritik noktaların son teslimat varışlarını (`varis_dk`) alıp ortalamasını hesaplayın. İki yöntemin aynı kritik noktalara ulaştığını kontrol edin. Ulaşılamayan noktaları sıfır dakika saymayın. S2'de kapsam farklı olduğu için süreleri karşılaştırmayın, kritik talep oranını T1'de raporlayın.
+
+Her senaryo ve yöntem için 10 tekrarın ortalamasını alın. Kazanç yüzdesi = 100 × (basit süre − optimize süre) / basit süre. Tüm noktaların ortalamasını da aşağıdaki genel tabloda ikincil gösterge olarak saklayın.
+
+| Senaryo | Basit (dk) | Optimize (dk) | Kazanç (%) |
+|---|---|---|---|
+| S1 | | | |
+| S3 | | | |
 
 ## Sonuç tablosu (testlerde doldurulacak)
 

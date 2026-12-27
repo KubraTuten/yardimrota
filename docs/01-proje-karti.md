@@ -29,6 +29,20 @@ Afetten sonra bir ilçedeki **saha koordinatörleri**, sınırlı araç ve stokl
 
 *T2 ölçütü 27.12.2026'da değiştirildi (karar K6, [toplantı notları](toplanti-notlari.md)). Önceki ölçüt bütün noktaların ortalama teslim süresiydi; ilk ölçümlerde bu kazanç %2–11 oldu ve hedef tutmadı. Bu sonuç raporda da gösterilir.*
 
+## Gereksinimler ve kabul ölçütleri
+
+| Kimlik | Gereksinim | Kabul ölçütü |
+|---|---|---|
+| G1 | Senaryoyu yükleme | [S1, S2 ve S3](../data/README.md) dosyalarının her biri sunucudaki `Senaryo` modelinden geçer. |
+| G2 | Dağıtım ve rota planlama | Her iki yöntem araç başına sıralı durakları, yükleri ve varış sürelerini verir. Depo stoku, araç kapasitesi ve nokta talebi aşılmaz. Kapalı yollardan geçilmez. |
+| G3 | Öncelikli dağıtım | Optimize planın kg üzerinden karşıladığı talep oranı üç senaryonun aritmetik ortalamasında en az %90, S2'de kritik noktalar için %100 olur (T1). |
+| G4 | Kritik noktalara hızlı teslim | S1 ve S3'te kritik noktaların ortalama teslim süresi basit plana göre en az %20 kısalır (T2, K6). |
+| G5 | Saha kaydı ve çevrimdışı çalışma | Saha görevlisi konum, kişi sayısı ve öncelikle ihtiyaç kaydı oluşturur. Bağlantı geri geldiğinde çevrimdışı girilen 20 kaydın her biri sunucuda tam bir kez görünür (T4). |
+| G6 | Yol kapanmasına tepki | Saha görevlisinin kapanma bildiriminden itibaren en geç 10 saniyede etkilenen şoförün ekranında güncel rota görünür (T3, K4). |
+| G7 | Teslim onayı | Şoför sıralı durakları görür ve teslimatı onaylar. Onaylanan durak yeniden planlamada bekleyen teslimatlar arasına girmez. |
+
+Ölçüm yöntemi ve sonuçlar [test planında](06-test-plani.md), karşılaştırma kuralı [basit plan tanımında](../data/README.md#basit-plan) yer alır.
+
 ## Kapsam
 
 | # | Tür | Madde |
