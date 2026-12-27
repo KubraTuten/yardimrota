@@ -65,6 +65,27 @@ def test_stok_kitliginda_kritik_noktalar_tam_karsilanir():
     assert m["kritik_karsilanan_yuzde"] == 100
 
 
+@pytest.mark.parametrize("yontem", ["basit", "optimize"])
+def test_kritik_ortalama_yalnizca_malzeme_alan_kritik_noktalardan(yontem):
+    s = senaryo_uret(2, stok_orani=0.7)
+    plan = planlama.plan_uret(s, yontem)
+    kritik = {n.id for n in s.ihtiyac_noktalari if n.oncelik == "kritik"}
+    son = {}
+    for rota in plan["araclar"]:
+        for d in rota["duraklar"]:
+            if d["nokta_id"] in kritik:
+                son[d["nokta_id"]] = max(son.get(d["nokta_id"], 0), d["varis_dk"])
+    assert plan["metrikler"]["kritik_ortalama_teslim_dk"] == pytest.approx(sum(son.values()) / len(son), abs=0.06)
+
+
+def test_kritik_nokta_yoksa_ortalamasi_sifir():
+    s = senaryo_uret(1)
+    for n in s.ihtiyac_noktalari:
+        n.oncelik = "normal"
+    m = planlama.plan_uret(s, "basit")["metrikler"]
+    assert m["kritik_ortalama_teslim_dk"] == 0 < m["ortalama_teslim_dk"]
+
+
 def test_araca_sigmayan_talep_bolunur():
     s = senaryo_uret(1)
     for a in s.araclar:

@@ -35,7 +35,7 @@ def test_plan_ve_rota(istemci, yontem):
     plan = plan_uret(istemci, yontem)
     assert istemci.get(f"/planlar/{plan['plan_id']}").json() == plan
     assert set(plan["metrikler"]) == {"karsilanan_talep_yuzde", "kritik_karsilanan_yuzde", "ortalama_teslim_dk",
-                                      "en_uzun_teslim_dk", "toplam_km", "cozum_suresi_sn"}
+                                      "kritik_ortalama_teslim_dk", "en_uzun_teslim_dk", "toplam_km", "cozum_suresi_sn"}
     rota = istemci.get(f"/planlar/{plan['plan_id']}/araclar/A1/rota").json()
     assert set(rota) == {"plan_id", "arac_id", "duraklar", "toplam_km", "surum"}
     assert rota["surum"] == 1
