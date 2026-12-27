@@ -1,6 +1,6 @@
 # Algoritma
 
-> **Taslak.** Yazan: Rümeysa Akbulut. Bölüm 6'daki sayılar geçicidir, resmî S1–S3 senaryolarıyla yeniden ölçülecek.
+> Yazan: Rümeysa Akbulut.
 
 ## 1. Problem
 
@@ -74,9 +74,35 @@ Sonuçları ölçmek için bir de basit plan ürettik. Bu planda ilk boşalan ar
 
 Otomatik testler stok, kapasite, talep ve kapalı yol kurallarını plan çıktısı üzerinden ayrıca kontrol eder. Stok kıtlığı, 25 kapalı yol, ulaşılamayan nokta, araçsız senaryo ve OR-Tools'un sonuç vermemesi gibi durumlar da test edilir.
 
-## 6. İlk sonuçlar
+## 6. Sonuçlar
 
-Resmî senaryolar henüz hazır olmadığı için testlerdeki senaryo üreticisini kullandık (3 depo, 20 nokta, 5 araç). Her senaryo türünde 4 farklı örnek çalıştırdık. Tablodaki değerler bu 4 örneğin ortalamasıdır.
+### Resmî senaryolar
+
+S1, S2 ve S3 senaryolarında (3 depo, 20 nokta, 5 araç) her planı 10 kez ürettik. Tekrarlar arasında ortalama teslim süresi değişmedi.
+
+| Senaryo | Plan | Karşılanan talep | Kritik talep | Kritik ort. teslim (dk) | Ort. teslim (dk) | En uzun teslim (dk) | Toplam km | Çözüm süresi (sn) |
+|---|---|---|---|---|---|---|---|---|
+| S1 Temel | Basit | %100 | %100 | 39,5 | **27,4** | 63,1 | 60,9 | < 0,01 |
+| S1 Temel | Optimize | %100 | %100 | **11,7** | 29,3 | **59,0** | **58,9** | 5,0 |
+| S2 Stok kıtlığı | Basit | %70 | %35,7 | 28,5 | 18,3 | 36,8 | 36,0 | < 0,01 |
+| S2 Stok kıtlığı | Optimize | %70 | **%100** | 16,8 | 44,5 | 108,6 | 84,3 | 5,0 |
+| S3 Yol kapanması | Basit | %100 | %100 | 38,2 | **28,4** | 89,4 | 71,1 | < 0,01 |
+| S3 Yol kapanması | Optimize | %100 | %100 | **16,8** | 30,0 | **62,2** | **63,3** | 5,0 |
+
+| Test | Hedef | Sonuç | Durum |
+|---|---|---|---|
+| T1 | 3 senaryonun ortalamasında talep ≥ %90 | %90,0 | Geçti, tam sınırda |
+| T1 | S2'de kritik talep %100 | %100 | Geçti |
+| T2 | S1 ve S3'te kritik noktalara teslim ≥ %20 kısa | S1'de %70, S3'te %56 kısa | Geçti |
+| T5 | Çözüm süresi ≤ 30 sn | 5,0 sn | Geçti |
+
+**T1 neden sınırda?** S2'de stok talebin %70'i kadardır, hiçbir plan bundan fazlasını karşılayamaz. Optimize plan eldeki stoğun tamamını dağıttı ve kritik taleplerin hepsini karşıladı. Basit planda kritik taleplerin yalnızca %35,7'si karşılandı.
+
+**Önceliğin bedeli:** Bütün noktaların ortalama teslim süresi S1'de %7, S3'te %6 uzadı, çünkü araçlar önce kritik noktalara gidiyor. S2'de iki plan farklı sayıda noktaya ulaştığı için süreler karşılaştırılmaz.
+
+### İlk ölçümler (üretilmiş senaryolar)
+
+Resmî senaryolar hazırlanmadan önce testlerdeki senaryo üreticisini kullandık (3 depo, 20 nokta, 5 araç). Her senaryo türünde 4 farklı örnek çalıştırdık. Tablodaki değerler bu 4 örneğin ortalamasıdır.
 
 | Senaryo | Plan | Karşılanan talep | Kritik talep | Ort. teslim (dk) | Kritik ort. teslim (dk) | En uzun teslim (dk) | Toplam km |
 |---|---|---|---|---|---|---|---|
