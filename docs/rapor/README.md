@@ -4,6 +4,8 @@
 
 Rapor editörü Rua Melhem · İç teslim hedefi 21 Şubat 2027
 
+Beş sayfalık özet taslağı [Word](YardimRota-taslak.docx) veya [PDF](YardimRota-taslak.pdf) olarak açabilirsiniz. T3 ve T4 telefon ölçümleri ile arayüz incelemesi tamamlandığında iki dosya da güncellenecek.
+
 ## Özet
 
 YardımRota, saha ekiplerinin bildirdiği ihtiyaçları depo stokları ve araç kapasiteleriyle eşleştirir. Koordinatör dağıtım planını oluşturur, şoför durakları takip eder ve teslimatı onaylar. Bir yol kapandığında sistem etkilenen rotayı yeniden hesaplar.
@@ -19,7 +21,7 @@ YardımRota, saha ekiplerinin bildirdiği ihtiyaçları depo stokları ve araç 
 | 3. [Algoritma](algoritma.md) | Rümeysa | Dağıtım, rota seçimi ve karşılaştırma yöntemi |
 | 4. [Sunucu](sunucu.md) | Kübra | API, kayıt bütünlüğü ve yeniden planlama |
 | 5. [Mobil veri katmanı](mobil.md) | Elif | Yerel kayıt, senkronizasyon ve önbellek |
-| 6. Arayüz ve harita | Meryem | Saha ve şoför akışları, açıklamalı ekran görüntüleri bekleniyor |
+| 6. Arayüz ve harita | Meryem | [Ekran görüntüleri](../ekran-goruntuleri/) taslağa eklendi. Arayüz açıklamalarının incelemesi bekleniyor. |
 | 7. [Testler ve bulgular](test.md) | Rua | T1 ve T2 sonuçları, T3 ve T4 ölçüm planı |
 | 8. Sonuç ve sınırlılıklar | Rua | Telefon ölçümlerinden sonra güncellenecek |
 
