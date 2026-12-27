@@ -1,7 +1,14 @@
 # Senaryo veri biçimi
 
 Sorumlu: **Rua**. Dosyalar `data/senaryolar/` altında durur. Küçük biçim örneği: [`senaryolar/ornek-mini.json`](senaryolar/ornek-mini.json).
-Rua'nın hazırlayacağı dosyalar: `s1-temel.json`, `s2-stok-kitligi.json`, `s3-yol-kapanmasi.json`.
+
+Üç senaryoda da 3 depo, 20 ihtiyaç noktası, 2.000 kişi ve 5 araç bulunur. Konumlar, talepler, öncelikler ve araçlar sabittir.
+
+| Senaryo | Her malzeme için toplam stok / toplam talep | Kapalı yollar |
+|---|---|---|
+| [S1 Temel](senaryolar/s1-temel.json) | %115 | Yok |
+| [S2 Stok kıtlığı](senaryolar/s2-stok-kitligi.json) | %70 | Yok |
+| [S3 Yol kapanması](senaryolar/s3-yol-kapanmasi.json) | %115 | N05–N06, N02–N07, N11–N14, N18–N20 |
 
 Koordinatlar **temsilidir**. Bir ilçe merkezi çevresinde rastgele seçilir ve gerçek bir toplanma alanını göstermez.
 
@@ -16,9 +23,9 @@ Koordinatlar **temsilidir**. Bir ilçe merkezi çevresinde rastgele seçilir ve 
 | `ihtiyac_noktalari[]` | liste | `id`, `ad`, `konum`, `kisi`, `oncelik` (`kritik` / `yuksek` / `normal`), `talep` {malzeme: miktar} |
 | `araclar[]` | liste | `id`, `depo` (depo id), `kapasite_kg`, `hiz_kmsa` |
 | `kapali_yollar[]` | liste | `[nokta_a, nokta_b]` çiftleri (depo id de olabilir) |
-| `varsayimlar` | nesne | Talep katsayıları, yol katsayısı, boşaltma süresi |
+| `varsayimlar` | nesne | `yol_katsayisi` ve `bosaltma_dk` |
 
-## Varsayımlar (taslak, Rua günceller)
+## Senaryo varsayımları
 
 | Varsayım | Değer |
 |---|---|
@@ -29,4 +36,15 @@ Koordinatlar **temsilidir**. Bir ilçe merkezi çevresinde rastgele seçilir ve 
 | Yol katsayısı | Kuş uçuşu × 1,3 |
 | Durak boşaltma süresi | 10 dk |
 
-Bir senaryo dosyasını kontrol etmek için Claude Code'da `/senaryo-dogrula data/senaryolar/<dosya>.json` kullanılabilir.
+Her noktada kişi sayısı 20'nin katıdır. Günlük toplam talep 6.000 L su, 400 koli gıda, 2.000 battaniye ve 100 ilaç kitidir. Suyun litre başına ağırlığını 1 kg kabul edince toplam yük 12.100 kg olur.
+
+Her araç 3.000 kg kapasiteyle tek sefer yapar ve 30 km/sa hızla gider. Teslim süresine önceki duraklardaki boşaltmalar dahildir. Son duraktan depoya dönüş hesaba katılmaz. Kapalı yollar iki yönde de kullanılamaz. Araçlar diğer noktalar veya depolar üzerinden dolaşabilir.
+
+## Basit plan
+
+[Karşılaştırma algoritması](../backend/app/planlama/dagitim.py) “en yakın nokta önce, ilk gelen ilk alır” kuralını uygular. Noktanın öncelik düzeyi seçimi etkilemez.
+
+1. Tüm araçlar kendi depolarında aynı anda hazırdır. Her adımda en erken hazır olan araç seçilir.
+2. Araç, bulunduğu yerden ulaşabildiği ve henüz uğramadığı noktalar arasından talebinin en az bir kısmını karşılayabildiği en yakın noktayı seçer. Hazır olma süresi veya mesafe eşitse JSON'daki sıra belirleyicidir.
+3. Malzemeler talep kaydındaki sırayla ayrılır. Miktarı kalan talep, aracın bağlı olduğu deponun stoku ve kalan taşıma kapasitesi sınırlar. Ayrılan miktar hemen stoktan ve talepten düşülür. Kalan talebi başka bir araç karşılayabilir.
+4. Aracın yeni hazır olma zamanı, varışa 10 dakika eklenerek hesaplanır. Teslimat yapabileceği nokta kalmayan araç planlamadan çıkar. Tüm araçlar çıktığında plan tamamlanır.
