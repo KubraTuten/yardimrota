@@ -88,3 +88,7 @@ Hedef bir yarışma seçilirse resmî tarihler güncel şartnameden kontrol edil
 ## Çalışma kuralları
 
 Dal adları, commit ve PR kuralları için → [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Lisans
+
+[MIT](LICENSE)
