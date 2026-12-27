@@ -99,6 +99,14 @@ Optimize plan her örnekte yaklaşık 5 saniyede hazırlandı. Yeniden planlama 
 
 Nokta sayısı artınca ne olduğunu görmek için aynı yöntemle daha büyük senaryolar ürettik. Her satır 3 örneğin ortalamasıdır. Nokta sayısının dörtte biri kadar yol kapalıdır, stok ve araç kapasitesi talebe yeter. İki plan da taleplerin tamamını karşıladı.
 
+Senaryolar `backend/tests/olcum_buyuk_senaryo.py` ile, her boyut için 1, 2 ve 3 tohum değerleriyle üretildi. Ölçümü tekrarlamak için:
+
+```
+cd backend && python tests/olcum_buyuk_senaryo.py 50 5 --tohum 1
+```
+
+İlk sayı nokta, ikincisi araç sayısıdır. Kıtlık denemeleri `--stok` ve `--kapasite` seçenekleriyle yapılır. Çözücü süreyle sınırlı çalıştığı için optimize planın sonuçları her çalıştırmada biraz değişebilir.
+
 | Nokta / araç | Plan süresi | Yeniden planlama | Ort. teslim, basit (dk) | Ort. teslim, optimize (dk) | Kritik ort., basit (dk) | Kritik ort., optimize (dk) | Km, basit | Km, optimize |
 |---|---|---|---|---|---|---|---|---|
 | 50 / 5 | 5,9 sn | 0,6 sn | 74,0 | 75,2 | 77,9 | **45,1** | 155,0 | 141,7 |
