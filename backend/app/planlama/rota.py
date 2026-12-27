@@ -13,6 +13,7 @@ from .ortak import AGIRLIK, EPS, AracPlani, cikar, doldur, ekle, kg_hesapla
 BIRAKMA_CEZASI = {"kritik": 100, "yuksek": 10, "normal": 1}
 TAM_COZUM_SINIRI = 10  # bu durak sayısına kadar tek araç sırası kesin çözülür
 COZUCU_SURESI_SN = 5.0
+SIRA_SURESI_SN = 0.5  # uzun rotalı her araç için ayrıca harcanır, kısa tutulmalı
 
 
 def sirala(harita: Harita, baslangic: str, hiz: float, duraklar: dict[str, int]) -> list[str]:
@@ -25,7 +26,7 @@ def sirala(harita: Harita, baslangic: str, hiz: float, duraklar: dict[str, int])
     if len(noktalar) > TAM_COZUM_SINIRI:
         isler = [Is(n, {}, 0, duraklar[n], duraklar[n] * 10**7) for n in noktalar]
         arac = Arac(id="tek", depo=baslangic, kapasite_kg=1, hiz_kmsa=hiz)
-        sira = [isler[i].nokta for i in _rotala(harita, [arac], isler, {}, COZUCU_SURESI_SN)[0]]
+        sira = [isler[i].nokta for i in _rotala(harita, [arac], isler, {}, SIRA_SURESI_SN)[0]]
         return sira or yedek_sira(harita, baslangic, hiz, duraklar)
     if not noktalar:
         return []

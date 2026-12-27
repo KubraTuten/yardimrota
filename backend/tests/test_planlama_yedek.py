@@ -1,4 +1,6 @@
 """OR-Tools çözüm bulamazsa devreye giren yedek yöntem (en yakın komşu + 2-opt)."""
+import time
+
 import pytest
 from conftest import senaryo_uret
 from test_planlama_motor import kisitlari_dogrula
@@ -41,3 +43,13 @@ def test_cozucu_bos_donerse_plan_yine_uretilir(cozucu_bos, ayar):
     plan = planlama.plan_uret(s, "optimize")
     kisitlari_dogrula(s, plan)
     assert plan["metrikler"]["kritik_karsilanan_yuzde"] == 100
+
+
+def test_uzun_rotanin_sirasi_kisa_surede_bulunur():
+    """Araç başına çalışır: burada geçen süre, uzun rotalı araç sayısıyla çarpılır (T3, T5)."""
+    s = senaryo_uret(1)
+    duraklar = {n.id: 1 for n in s.ihtiyac_noktalari}
+    basla = time.perf_counter()
+    sira = rota.sirala(Harita(s), "D1", 30, duraklar)
+    assert time.perf_counter() - basla < 2
+    assert sorted(sira) == sorted(duraklar)
