@@ -17,14 +17,17 @@ from .mesafe import Harita
 from .metrikler import ozet, plan_ciktisi, rota_ciktisi
 from .ortak import AGIRLIK, EPS
 from .rota import optimize_plan, sirala
+from .sokak import SokakHaritasi
 
-__all__ = ["plan_uret", "yeniden_planla"]
+__all__ = ["SokakHaritasi", "plan_uret", "yeniden_planla", "yeniden_planla_sokak"]
 
 
-def plan_uret(senaryo: Senaryo, yontem: str) -> dict:
+def plan_uret(senaryo: Senaryo, yontem: str, harita: Harita | None = None) -> dict:
+    """`harita` verilmezse kuş uçuşu × yol katsayısı kullanılır; gerçek sokaklar için SokakHaritasi verilir."""
     basla = time.perf_counter()
-    planlar = basit_plan(senaryo) if yontem == "basit" else optimize_plan(senaryo)
-    return plan_ciktisi(senaryo, planlar, time.perf_counter() - basla)
+    harita = harita or Harita(senaryo)
+    planlar = basit_plan(senaryo, harita) if yontem == "basit" else optimize_plan(senaryo, harita)
+    return plan_ciktisi(senaryo, planlar, time.perf_counter() - basla, harita)
 
 
 def yeniden_planla(senaryo: Senaryo, plan: dict, a: str, b: str,
@@ -39,6 +42,21 @@ def yeniden_planla(senaryo: Senaryo, plan: dict, a: str, b: str,
     harita = Harita(senaryo)
     onceki = Harita(senaryo.model_copy(
         update={"kapali_yollar": [c for c in senaryo.kapali_yollar if set(c) != {a, b}]}))
+    return _rotalari_guncelle(senaryo, plan, onceki, harita, teslim_edilen, basla)
+
+
+def yeniden_planla_sokak(senaryo: Senaryo, plan: dict, onceki_kapali: list, yeni_kapali: list,
+                         teslim_edilen: set[tuple[str, str]]) -> list[str]:
+    """`yeniden_planla`nın sokak haritasıyla çalışanı. Listeler kapanan sokakların konumlarıdır:
+    `onceki_kapali` plan yapılırken bilinenler, `yeni_kapali` sonradan bildirilenler."""
+    basla = time.perf_counter()
+    onceki = SokakHaritasi(senaryo, onceki_kapali)
+    harita = SokakHaritasi(senaryo, [*onceki_kapali, *yeni_kapali])
+    return _rotalari_guncelle(senaryo, plan, onceki, harita, teslim_edilen, basla)
+
+
+def _rotalari_guncelle(senaryo: Senaryo, plan: dict, onceki: Harita, harita: Harita,
+                       teslim_edilen: set[tuple[str, str]], basla: float) -> list[str]:
     araclar = {x.id: x for x in senaryo.araclar}
     oncelik = {n.id: AGIRLIK[n.oncelik] for n in senaryo.ihtiyac_noktalari}
     rotalar, degisen = [], []
@@ -51,6 +69,7 @@ def yeniden_planla(senaryo: Senaryo, plan: dict, a: str, b: str,
         # Doğrudan ya da dolaşırken kapanan yolu kullanan bacak uzar; eşit uzunlukta başka yol varsa
         # yalnızca geçilecek noktalar değişir.
         if any(harita.km(x, y) > onceki.km(x, y) + EPS or harita.ara_noktalar(x, y) != onceki.ara_noktalar(x, y)
+               or harita.yol_cizgisi(x, y) != onceki.yol_cizgisi(x, y)
                for x, y in zip(yol, yol[1:])):
             sira = sirala(harita, yer, arac.hiz_kmsa, {n: oncelik[n] for n in yukler})
             yeni = rota_ciktisi(harita, arac, [(n, yukler[n]) for n in sira], gecmis)
