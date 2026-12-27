@@ -108,6 +108,8 @@ Nokta sayısı artınca ne olduğunu görmek için aynı yöntemle daha büyük 
 
 **Süre:** İlk sürümde uzun rotalı her araç için ayrıca 5 saniye harcanıyordu ve 150 noktalı bir örnekte plan 55 saniyede hazırlanıyordu. Bu süreyi 0,5 saniyeye indirince aynı örnek yaklaşık 10 saniyede çözüldü. Tek araçlık 12 denemede öncelik ağırlıklı teslim süresi 20 durağa kadar değişmedi, 30 durakta en fazla %2,3 uzadı.
 
+Stok veya araç kapasitesi yetmediğinde planlama daha uzun sürüyor, çünkü boş yerler doldurulurken uzun rotalar yeniden sıralanıyor. 50–150 noktalı 8 örnekte süre 8–21 saniye oldu ve 30 saniyelik sınırın altında kaldı. Hepsinde kritik taleplerin tamamı karşılandı.
+
 **Teslim süresi:** Optimize plan kritik noktalara ortalama %42–51 daha kısa sürede ulaştı ve kazanç 12 örneğin hepsinde görüldü (%33–54). Bütün noktaların ortalaması ise 12 örneğin 8'inde basit plandan biraz uzun çıktı. Yöntem, bütün noktaların ortalamasını değil öncelik ağırlıklı süreyi kısalttığı için bu beklenen bir sonuçtur.
 
 ## 7. Sınırlılıklar
