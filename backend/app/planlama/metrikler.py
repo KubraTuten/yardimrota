@@ -1,6 +1,6 @@
 """Plan çıktısı (docs/07 biçimi) ve karşılaştırma metrikleri."""
-from ..models import Senaryo
-from .mesafe import YASAK, Harita
+from ..models import Arac, Senaryo
+from .mesafe import Harita
 from .ortak import EPS, AracPlani, ekle, kg_hesapla
 
 
@@ -8,26 +8,28 @@ def _tam(x: float) -> float:
     return int(round(x)) if abs(x - round(x)) < EPS else round(x, 3)
 
 
+def rota_ciktisi(harita: Harita, arac: Arac, duraklar: list[tuple[str, dict]], gecmis: list[dict] = ()) -> dict:
+    """Bir aracın rotası, docs/07 biçiminde. `gecmis`: teslim edilmiş, değişmeyecek durak çıktıları."""
+    yer, dakika, km, cikti = arac.depo, 0.0, 0.0, []
+    for d in gecmis:
+        km += (d["varis_dk"] - dakika) * arac.hiz_kmsa / 60
+        cikti.append({**d, "sira": len(cikti) + 1})
+        dakika, yer = d["varis_dk"] + harita.bosaltma_dk, d["nokta_id"]
+    for nokta, yuk in duraklar:
+        bacak = harita.km(yer, nokta)
+        km += bacak
+        varis = dakika + bacak / arac.hiz_kmsa * 60
+        cikti.append({"sira": len(cikti) + 1, "nokta_id": nokta, "konum": list(harita.konum[nokta]),
+                      "varis_dk": round(varis, 1), "yuk": {m: _tam(v) for m, v in yuk.items()}})
+        dakika, yer = varis + harita.bosaltma_dk, nokta
+    return {"arac_id": arac.id, "duraklar": cikti, "toplam_km": round(km, 2)}
+
+
 def plan_ciktisi(senaryo: Senaryo, planlar: list[AracPlani], cozum_suresi_sn: float) -> dict:
-    """Basit ve optimize plan için ortak çıktı. Rota biçimi docs/07'deki gibidir."""
+    """Basit ve optimize plan için ortak çıktı."""
     harita = Harita(senaryo)
     araclar = {a.id: a for a in senaryo.araclar}
-    rotalar = []
-    for plan in planlar:
-        arac = araclar[plan.arac_id]
-        yer, dakika, km = arac.depo, 0.0, 0.0
-        duraklar = []
-        for sira, (nokta, yuk) in enumerate(plan.duraklar, start=1):
-            bacak = harita.km(yer, nokta)
-            if bacak == YASAK:  # yalnızca kapanmadan önce geçilmiş yol olabilir
-                harita_acik = Harita(senaryo.model_copy(update={"kapali_yollar": []}))
-                bacak = harita_acik.km(yer, nokta)
-            km += bacak
-            varis = dakika + bacak / arac.hiz_kmsa * 60
-            duraklar.append({"sira": sira, "nokta_id": nokta, "konum": list(harita.konum[nokta]),
-                             "varis_dk": round(varis, 1), "yuk": {m: _tam(v) for m, v in yuk.items()}})
-            dakika, yer = varis + harita.bosaltma_dk, nokta
-        rotalar.append({"arac_id": arac.id, "duraklar": duraklar, "toplam_km": round(km, 2)})
+    rotalar = [rota_ciktisi(harita, araclar[p.arac_id], p.duraklar) for p in planlar]
     return {"araclar": rotalar, **ozet(senaryo, rotalar, cozum_suresi_sn)}
 
 

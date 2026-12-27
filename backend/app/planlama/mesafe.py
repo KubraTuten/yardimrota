@@ -1,4 +1,4 @@
-"""Mesafe hesabı: haversine × yol katsayısı, kapalı yollar geçilemez."""
+"""Mesafe hesabı: haversine × yol katsayısı. Kapalı yolun etrafından en kısa yoldan dolaşılır."""
 import math
 
 from ..models import Senaryo
@@ -7,21 +7,38 @@ YASAK = math.inf
 
 
 class Harita:
-    """Senaryodaki depo ve noktalar arası yol uzunluğu (km)."""
+    """Depo ve noktalar arası en kısa mesafe (km). Hiç açık yol yoksa YASAK."""
 
     def __init__(self, senaryo: Senaryo):
         self.konum = {k.id: k.konum for k in [*senaryo.depolar, *senaryo.ihtiyac_noktalari]}
         self.katsayi = senaryo.varsayimlar.get("yol_katsayisi", 1.3)
         self.bosaltma_dk = senaryo.varsayimlar.get("bosaltma_dk", 10)
-        self.kapali = {frozenset(c) for c in senaryo.kapali_yollar}
+        kapali = {frozenset(c) for c in senaryo.kapali_yollar}
+        self._km = {a: {b: YASAK if frozenset((a, b)) in kapali and a != b else self._dogrudan(a, b)
+                        for b in self.konum} for a in self.konum}
+        if kapali:
+            self._dolasmalari_ekle()
 
     def km(self, a: str, b: str) -> float:
+        return self._km[a][b]
+
+    def _dogrudan(self, a: str, b: str) -> float:
         if a == b:
             return 0.0
-        if frozenset((a, b)) in self.kapali:
-            return YASAK
         (e1, b1), (e2, b2) = self.konum[a], self.konum[b]
         f1, f2 = math.radians(e1), math.radians(e2)
         h = (math.sin((f2 - f1) / 2) ** 2
              + math.cos(f1) * math.cos(f2) * math.sin(math.radians(b2 - b1) / 2) ** 2)
         return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(h))) * self.katsayi
+
+    def _dolasmalari_ekle(self) -> None:
+        """Floyd-Warshall: araç başka bir nokta veya depo üzerinden geçebilir."""
+        for ara in self._km:
+            aradan = self._km[ara]
+            for satir in self._km.values():
+                ilk = satir[ara]
+                if ilk == YASAK:
+                    continue
+                for b, ikinci in aradan.items():
+                    if ilk + ikinci < satir[b]:
+                        satir[b] = ilk + ikinci

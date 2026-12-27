@@ -90,10 +90,6 @@ def yedek_sira(harita: Harita, baslangic: str, hiz: float, duraklar: dict[str, i
             break
         sira.append(nokta)
         kalan.remove(nokta)
-    for nokta in sorted(kalan):  # sondan erişilemeyen durağı araya yerleştir
-        aday = min((sira[:i] + [nokta] + sira[i:] for i in range(len(sira) + 1)), key=maliyet)
-        if maliyet(aday) < YASAK:
-            sira = aday
 
     en_iyi, iyilesti = maliyet(sira), True
     while iyilesti:

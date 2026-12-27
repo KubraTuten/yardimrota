@@ -14,17 +14,29 @@ def kisa_cozum(monkeypatch):
     monkeypatch.setattr(rota_modulu, "COZUCU_SURESI_SN", 1.0)
 
 
+def en_kisa_km(senaryo, basla):
+    """Motordan bağımsız kontrol: yalnızca açık yollarla en kısa mesafeler (Bellman-Ford)."""
+    acik = Harita(senaryo.model_copy(update={"kapali_yollar": []}))
+    kapali = {frozenset(c) for c in senaryo.kapali_yollar}
+    uzaklik = {k: float("inf") for k in acik.konum} | {basla: 0.0}
+    for _ in uzaklik:
+        for a, b in itertools.permutations(uzaklik, 2):
+            if frozenset((a, b)) not in kapali:
+                uzaklik[b] = min(uzaklik[b], uzaklik[a] + acik.km(a, b))
+    return uzaklik
+
+
 def kisitlari_dogrula(senaryo, plan):
     """Stok, kapasite, talep ve kapalı yol kısıtlarını çıktıdan bağımsız olarak kontrol eder."""
     araclar = {a.id: a for a in senaryo.araclar}
-    kapali = {frozenset(c) for c in senaryo.kapali_yollar}
     stok = {d.id: dict(d.stok) for d in senaryo.depolar}
     talep = {n.id: dict(n.talep) for n in senaryo.ihtiyac_noktalari}
     for rota in plan["araclar"]:
         arac = araclar[rota["arac_id"]]
         yol = [arac.depo] + [d["nokta_id"] for d in rota["duraklar"]]
         assert len(set(yol)) == len(yol)
-        assert not any(frozenset(c) in kapali for c in zip(yol, yol[1:]))
+        km = sum(en_kisa_km(senaryo, a)[b] for a, b in zip(yol, yol[1:]))
+        assert rota["toplam_km"] == pytest.approx(km, abs=0.2)
         kg = 0
         for d in rota["duraklar"]:
             for m, v in d["yuk"].items():
