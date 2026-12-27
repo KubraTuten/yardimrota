@@ -128,5 +128,5 @@ Hata yanıtı: `{ "hata": "nokta_bulunamadi", "mesaj": "N99 senaryoda yok" }` (H
 
 - Yol kapanması işlendiğinde aktif planda en az bir aracın rotası değişirse `surum` değeri 1 artar. Hiçbir rota değişmezse aynı kalır.
 - `POST /ihtiyaclar` mevcut planı ve `surum` değerini değiştirmez, bir sonraki `POST /planlar` çağrısına yansır.
-- Şoför uygulaması `GET /senaryolar/{senaryo_id}/aktif-plan` ile `surum` değerini **30 sn'de bir** (ve ekranı aşağı çekince) sorar. Değer değişmişse rotayı yeniden çeker.
+- Şoför uygulaması `GET /senaryolar/{senaryo_id}/aktif-plan` ile `surum` değerini **5 sn'de bir** (ve ekranı aşağı çekince) sorar. Değer değişmişse rotayı yeniden çeker.
 - `POST /yol-kapanmalari` yanıtına isteğe bağlı olarak `"etkilenen_araclar": ["A1"]` eklenebilir.
