@@ -35,7 +35,7 @@ Problemi iki aşamaya böldük. Önce öncelik kuralıyla miktarları, sonra rot
 
 ### 3.1 Mesafe ve süre
 
-İki nokta arasındaki mesafe, kuş uçuşu uzaklığın (haversine) 1,3 yol katsayısıyla çarpımıdır. Varış süresi, yol süresi ile önceki duraklardaki boşaltma sürelerinin (durak başına 10 dakika) toplamıdır. Kapalı bir yolun iki ucu art arda ziyaret edilemez.
+İki nokta arasındaki mesafe, kuş uçuşu uzaklığın (haversine) 1,3 yol katsayısıyla çarpımıdır. Varış süresi, yol süresi ile önceki duraklardaki boşaltma sürelerinin (durak başına 10 dakika) toplamıdır. Yol kapalıysa araç başka bir nokta veya depo üzerinden, en kısa yoldan dolaşır (Floyd-Warshall).
 
 ### 3.2 Aşama 1: Dağıtım
 
@@ -64,7 +64,7 @@ Ardından her aracın durak sırası ayrıca iyileştirilir. En fazla 10 durakl�
 
 ### 3.4 Yol kapandığında yeniden planlama
 
-Yalnızca kalan rotasında kapanan yolu kullanan araçların sırası değişir. Teslim edilmiş duraklara dokunulmaz. Araçlar yola yüklü çıktığı için yükler araçlar arasında taşınmaz. Ulaşılamayan duraklar rotadan çıkar ve "karşılanmayan" listesine yazılır.
+Yalnızca kalan rotası kapanan yoldan geçen araçlar yeniden planlanır. Araç gerekirse kapalı yolun etrafından dolaşır. Teslim edilmiş duraklara dokunulmaz. Araçlar yola yüklü çıktığı için yükler araçlar arasında taşınmaz. Hiçbir yoldan ulaşılamayan duraklar rotadan çıkar ve "karşılanmayan" listesine yazılır.
 
 ## 4. Karşılaştırma için basit plan
 

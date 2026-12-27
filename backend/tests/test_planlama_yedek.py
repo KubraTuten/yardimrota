@@ -19,13 +19,10 @@ def test_cozucu_bos_donerse_sira_yine_bulunur(cozucu_bos):
     assert sorted(rota.sirala(Harita(s), "D1", 30, duraklar)) == sorted(duraklar)
 
 
-def test_yedek_sira_kapali_yoldan_gecmez():
+def test_yedek_sira_kapali_yollarda_butun_duraklara_gider():
     s = senaryo_uret(3, kapali=40)
-    kapali = {frozenset(c) for c in s.kapali_yollar}
     sira = rota.yedek_sira(Harita(s), "D1", 30, {n.id: 1 for n in s.ihtiyac_noktalari})
-    yol = ["D1", *sira]
-    assert len(sira) == 20
-    assert not any(frozenset(c) in kapali for c in zip(yol, yol[1:]))
+    assert sorted(sira) == sorted(n.id for n in s.ihtiyac_noktalari)
 
 
 @pytest.mark.parametrize("tohum", [1, 2, 3])

@@ -7,15 +7,15 @@ hangi deponun) hangi noktaya hangi sırayla gideceğini birlikte çözer.
 Kabuller:
 - Her araç tek sefer yapar; son duraktan depoya dönüş süreye ve km'ye katılmaz.
 - Varış süresi = yol + önceki duraklardaki boşaltma süreleri.
-- Kapalı yol çifti art arda gidilemez; araç başka bir durak üzerinden geçebilir.
+- Kapalı yol kullanılmaz; araç başka bir nokta veya depo üzerinden en kısa yoldan dolaşır.
 """
 import time
 
 from ..models import Senaryo
 from .dagitim import basit_plan
 from .mesafe import Harita
-from .metrikler import plan_ciktisi
-from .ortak import AGIRLIK, AracPlani
+from .metrikler import ozet, plan_ciktisi, rota_ciktisi
+from .ortak import AGIRLIK, EPS
 from .rota import optimize_plan, sirala
 
 __all__ = ["plan_uret", "yeniden_planla"]
@@ -29,31 +29,33 @@ def plan_uret(senaryo: Senaryo, yontem: str) -> dict:
 
 def yeniden_planla(senaryo: Senaryo, plan: dict, a: str, b: str,
                    teslim_edilen: set[tuple[str, str]]) -> list[str]:
-    """a-b yolu kapandı: kalan rotası bu yolu kullanan araçların durak sırasını günceller.
+    """a-b yolu kapandı: kalan rotası bundan etkilenen araçların durak sırasını günceller.
 
     `teslim_edilen`: (arac_id, nokta_id) çiftleri. Teslim edilen duraklar değişmez.
-    Araç yüklü olduğu için yükler araçlar arasında taşınmaz; erişilemeyen durak rotadan çıkar ve
-    `karsilanmayan` listesinde görünür. `plan` yerinde değişir, değişen araçlar döner.
+    Araç yüklü olduğu için yükler araçlar arasında taşınmaz; hiçbir yoldan ulaşılamayan durak rotadan
+    çıkar ve `karsilanmayan` listesinde görünür. `plan` yerinde değişir, rotası değişen araçlar döner.
     """
     basla = time.perf_counter()
     harita = Harita(senaryo)
+    onceki = Harita(senaryo.model_copy(
+        update={"kapali_yollar": [c for c in senaryo.kapali_yollar if set(c) != {a, b}]}))
     araclar = {x.id: x for x in senaryo.araclar}
     oncelik = {n.id: AGIRLIK[n.oncelik] for n in senaryo.ihtiyac_noktalari}
-    yeni_planlar, degisen = [], []
+    rotalar, degisen = [], []
     for rota in plan["araclar"]:
         arac = araclar[rota["arac_id"]]
-        duraklar = [(d["nokta_id"], d["yuk"]) for d in rota["duraklar"]]
-        gecmis = [d for d in duraklar if (arac.id, d[0]) in teslim_edilen]
-        kalan = [d for d in duraklar if (arac.id, d[0]) not in teslim_edilen]
-        yer = gecmis[-1][0] if gecmis else arac.depo
-        yol = [yer] + [n for n, _ in kalan]
-        if any({x, y} == {a, b} for x, y in zip(yol, yol[1:])):
-            yukler = dict(kalan)
+        gecmis = [d for d in rota["duraklar"] if (arac.id, d["nokta_id"]) in teslim_edilen]
+        yukler = {d["nokta_id"]: d["yuk"] for d in rota["duraklar"] if (arac.id, d["nokta_id"]) not in teslim_edilen}
+        yer = gecmis[-1]["nokta_id"] if gecmis else arac.depo
+        yol = [yer, *yukler]
+        # Doğrudan ya da dolaşırken kapanan yolu kullanan bacak uzar.
+        if any(harita.km(x, y) > onceki.km(x, y) + EPS for x, y in zip(yol, yol[1:])):
             sira = sirala(harita, yer, arac.hiz_kmsa, {n: oncelik[n] for n in yukler})
-            kalan = [(n, yukler[n]) for n in sira]
-            duraklar = gecmis + kalan
-            degisen.append(arac.id)
-        yeni_planlar.append(AracPlani(arac.id, duraklar))
+            yeni = rota_ciktisi(harita, arac, [(n, yukler[n]) for n in sira], gecmis)
+            if yeni != rota:  # aynı yol yeniden bildirildiyse rota zaten günceldir
+                degisen.append(arac.id)
+                rota = yeni
+        rotalar.append(rota)
     if degisen:
-        plan.update(plan_ciktisi(senaryo, yeni_planlar, time.perf_counter() - basla))
+        plan.update(araclar=rotalar, **ozet(senaryo, rotalar, time.perf_counter() - basla))
     return degisen
