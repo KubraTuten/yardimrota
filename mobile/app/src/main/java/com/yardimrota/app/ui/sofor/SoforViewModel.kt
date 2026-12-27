@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.yardimrota.app.OlcumKaydi
 import com.yardimrota.app.YardimRotaApp
 import com.yardimrota.app.data.remote.Miktarlar
 import com.yardimrota.app.data.remote.RotaDto
+import com.yardimrota.app.data.remote.SenaryoDto
 import com.yardimrota.app.data.repo.KayitDeposu
 import com.yardimrota.app.data.repo.OnbellekliVeri
 import kotlinx.coroutines.Job
@@ -30,8 +32,22 @@ data class SoforDurumu(
     val teslimEdilenler: Set<String> = emptySet(),
     val hata: String? = null,
     /** Dolu ise internet yok, rota bu zamanda (ms) alınmış önbellekten geliyor. Ekran uyarı gösterir. */
-    val onbellekZamani: Long? = null
-)
+    val onbellekZamani: Long? = null,
+    /** Durak adları ve depo konumu için. Yüklenemezse ekran nokta kimliklerini gösterir. */
+    val senaryo: SenaryoDto? = null
+) {
+    fun noktaAdi(id: String): String =
+        senaryo?.ihtiyacNoktalari?.firstOrNull { it.id == id }?.ad
+            ?: senaryo?.depolar?.firstOrNull { it.id == id }?.ad ?: id
+
+    /** Seçili aracın deposu; bilinmiyorsa senaryonun ilk deposu. Haritada çizginin başlangıcı. */
+    val depoKonumu: List<Double>?
+        get() {
+            val s = senaryo ?: return null
+            val depoId = s.araclar.firstOrNull { it.id == seciliArac }?.depo
+            return (s.depolar.firstOrNull { it.id == depoId } ?: s.depolar.firstOrNull())?.konum
+        }
+}
 
 /**
  * Meryem için kullanım:
@@ -55,7 +71,17 @@ class SoforViewModel(
     val durum: StateFlow<SoforDurumu> = _durum.asStateFlow()
     private var izleme: Job? = null
 
-    init { planiYukle() }
+    init {
+        planiYukle()
+        viewModelScope.launch {
+            try {
+                val s = veri.senaryo(senaryoId).veri
+                _durum.update { it.copy(senaryo = s) }
+            } catch (_: Exception) {
+                // Adlar olmadan da rota gösterilir.
+            }
+        }
+    }
 
     fun planiYukle() {
         _durum.update { it.copy(yukleniyor = true, hata = null) }
@@ -107,22 +133,29 @@ class SoforViewModel(
             val plan = sonuc.veri
             if (plan.surum != _durum.value.planSurumu || plan.planId != _durum.value.planId) {
                 _durum.update { it.copy(planId = plan.planId, planSurumu = plan.surum, araclar = plan.aracIdleri) }
-                _durum.value.seciliArac?.let { rotayiYukle(it) }
+                _durum.value.seciliArac?.let {
+                    if (rotayiYukle(it)) {
+                        OlcumKaydi.olay(OlcumKaydi.YENI_ROTA_EKRANDA, "plan=${plan.planId} surum=${plan.surum} arac=$it")
+                    }
+                }
             }
         } catch (_: Exception) {
             // Çevrimdışı: eldeki rota ile devam edilir.
         }
     }
 
-    private suspend fun rotayiYukle(aracId: String) {
-        val planId = _durum.value.planId ?: return
+    /** Rota ekrana geldiyse true. */
+    private suspend fun rotayiYukle(aracId: String): Boolean {
+        val planId = _durum.value.planId ?: return false
         try {
             val sonuc = veri.rota(planId, aracId)
             _durum.update {
                 it.copy(rota = sonuc.veri, hata = null, onbellekZamani = sonuc.zaman.takeIf { sonuc.onbellekten })
             }
+            return !sonuc.onbellekten
         } catch (e: Exception) {
             _durum.update { it.copy(hata = "Rota yüklenemedi: ${e.message}") }
+            return false
         }
     }
 

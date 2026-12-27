@@ -10,19 +10,21 @@ Sorumlular: **Elif** (veri katmanı, senkronizasyon: `data/`, `sync/`) ve **Mery
 
 İskelet: AGP 9.4.1, Gradle 9.6, compileSdk/targetSdk 37, minSdk 26. Sürümler `gradle/libs.versions.toml` içinde.
 
-## İskelette hazır olanlar
+## Neler hazır
 
 | Parça | Dosya | Durum |
 |---|---|---|
 | Rol seçimi + gezinme | `ui/rol/`, `ui/Navigasyon.kt` | Çalışıyor |
-| Saha ekranı | `ui/saha/SahaEkrani.kt` | Boş, TODO listesi içinde |
-| Şoför ekranı + OpenStreetMap haritası | `ui/sofor/SoforEkrani.kt` | Harita çalışıyor, rota TODO |
-| Üst çubukta senkron durumu | `ui/ortak/UstCubuk.kt` | Room'daki bekleyen kayıt sayısını gösteriyor |
+| Saha ekranı: nokta listesi, ihtiyaç formu, kapalı yol | `ui/saha/SahaEkrani.kt` | İlk sürüm çalışıyor (alt sayfalar) |
+| Şoför ekranı: araç seçimi, harita, durak listesi, teslim | `ui/sofor/SoforEkrani.kt`, `RotaHaritasi.kt` | İlk sürüm çalışıyor |
+| Yükleniyor / boş / hata / çevrimdışı durumları | `ui/ortak/Durumlar.kt` | Hazır, metinler `strings.xml`'de |
+| Üst çubukta senkron durumu | `ui/ortak/UstCubuk.kt` | Bekleyen kayıt sayısı |
 | API arayüzü + DTO'lar | `data/remote/` | docs/07 ile aynı alanlar |
-| Bekleyen kayıt tablosu (Room) | `data/local/` | Hazır |
-| "Önce yerele yaz" deposu | `data/repo/KayitDeposu.kt` | Hazır |
-| Senkronizasyon (WorkManager) | `sync/SenkronWorker.kt` | Planlama hazır, gönderme TODO |
-| Birim testi | `app/src/test/.../ApiSozlesmesiTest.kt` | JSON alan adlarını sözleşmeyle karşılaştırıyor |
+| Kayıt kuyruğu ve önbellek (Room) | `data/local/`, `data/repo/` | Hazır, geçişli (v3) |
+| Senkronizasyon (WorkManager) | `sync/` | Hazır, acil gönderim |
+| Testler | `app/src/test/`, `app/src/androidTest/` | Birim + cihazda geçiş testi |
+
+Ekran görüntüleri: [ana README](../README.md#ekran-görüntüleri). Görsel tasarım (renkler, ikonlar, karanlık tema, erişilebilirlik) Meryem'de (#12).
 
 ## Bağımlılıklar
 
@@ -35,19 +37,21 @@ Sorumlular: **Elif** (veri katmanı, senkronizasyon: `data/`, `sync/`) ve **Mery
 | Arka plan senkronizasyon | WorkManager |
 | Harita | osmdroid (OpenStreetMap, API anahtarı gerekmez) |
 
-## Paket yapısı (öneri)
+## Paket yapısı
 
 ```
 com.yardimrota.app
 ├── data/
 │   ├── remote/     # Retrofit arayüzü (docs/07), DTO'lar
-│   ├── local/      # Room: BekleyenKayit, Ihtiyac, Teslimat
+│   ├── local/      # Room: BekleyenKayit, Onbellek
 │   └── repo/       # Önce yerele yaz, sonra kuyruğa ekle
 ├── sync/           # SenkronWorker (WorkManager)
 ├── ui/
+│   ├── ortak/      # Üst çubuk, durum kutuları, sayı alanları, biçimleme
 │   ├── rol/        # Rol seçimi
 │   ├── saha/       # İhtiyaç girişi, yol kapanması
-│   └── sofor/      # Harita, rota, teslim onayı
+│   ├── sofor/      # Harita, rota, teslim onayı
+│   └── tema/       # Renkler
 └── MainActivity.kt
 ```
 
@@ -59,6 +63,8 @@ com.yardimrota.app
 4. **Şoför → Rota:** araç seç, haritada çizgi + numaralı duraklar, alt listede duraklar
 5. **Şoför → Durak detayı:** yük listesi, teslim edilen miktarı düzenle → *Teslim edildi*
 6. Üst çubukta senkronizasyon durumu: "3 kayıt bekliyor" / "Güncel"
+
+Form ve durak detayı ayrı sayfa değil, **alt sayfa** (`ModalBottomSheet`): ViewModel tek kalır, geri tuşu sayfayı kapatır. Sayı alanları "12,5" ve "12.5" kabul eder.
 
 ## Ekranlar için veri (Meryem)
 
@@ -106,4 +112,38 @@ Her kayıt önce Room'a `cihaz_kayit_id = UUID.randomUUID()` ile yazılır, sonr
 
 ## Sunucuya bağlanma
 
-Emülatörden yerel sunucu: `http://10.0.2.2:8000/`. Gerçek telefon: bilgisayarla aynı Wi-Fi'de bilgisayarın IP'si, sunucu `uvicorn app.main:app --host 0.0.0.0`.
+Kod değiştirilmez. Ayarlar `mobile/local.properties` dosyasına yazılır (bu dosya commit edilmez, herkesin kendi ayarı):
+
+```properties
+yardimrota.sahteApi=false
+# Emülatör için bu satır gerekmez (varsayılan http://10.0.2.2:8000/)
+yardimrota.sunucu=http://192.168.1.20:8000/
+# yardimrota.senaryo=ornek
+```
+
+Android Studio'da Gradle eşitlenir, uygulama yeniden kurulur. Komut satırında da verilebilir: `./gradlew installDebug -Pyardimrota.sahteApi=false -Pyardimrota.sunucu=http://192.168.1.20:8000/`
+
+- Bilgisayarın IP'si: macOS `ipconfig getifaddr en0`, Windows `ipconfig` (Wi-Fi → IPv4), Linux `hostname -I`. Sondaki `/` gereklidir.
+- Sunucu `--host 0.0.0.0` ile başlatılır, senaryo yüklenip plan üretilir ([sunucu README](../backend/README.md) 2. ve 3. adım).
+- Debug sürümü her adrese HTTP ile bağlanabilir (`src/debug/res/xml/network_security_config.xml`), IP eklemeye gerek yok. Release sürümü yalnızca emülatör adresine izin verir.
+
+## T3 ölçümü (iki telefon)
+
+Uygulama yol kapanması kaydında, kaydın sunucuya ulaşmasında ve yeni rotanın şoför ekranına gelmesinde `YardimRotaT3` etiketiyle zaman damgalı kayıt yazar (`OlcumKaydi`). `araclar/t3_olc.py` bunları iki telefondan toplar, telefon saatlerini bilgisayara göre düzeltir ve süreyi hesaplar.
+
+1. İki telefon USB ile bağlanır, `python araclar/t3_olc.py` seri numaralarını listeler.
+2. `python araclar/t3_olc.py SAHA_SERI SOFOR_SERI --temizle`
+3. Şoför telefonunda araç seçilir, ekran açık kalır. Saha telefonundan rotayı değiştirecek bir yol kapatılır (ör. N01–N02). Gerekirse tekrarlanır.
+4. `python araclar/t3_olc.py SAHA_SERI SOFOR_SERI` her deneme için süreyi, ortancayı ve en kötüyü verir.
+
+Örnek çıktı (emülatör ve yerel sunucu, saha kaydı benzetildi):
+
+```text
+ #   gönderim       T3  sonuç
+ 1     0.1 sn    4.2 sn  geçti  (plan=p-001 surum=2 arac=A1)
+ 2     0.1 sn    2.7 sn  geçti  (plan=p-001 surum=3 arac=A1)
+ 3     0.1 sn    1.6 sn  geçti  (plan=p-001 surum=4 arac=A1)
+3 ölçüm · ortanca 2.7 sn · en kötü 4.2 sn · hedef ≤ 10 sn
+```
+
+Rota değişmeyen bir kapanmada sürüm artmaz, o deneme "yeni rota gelmedi" görünür ve sayılmaz.
