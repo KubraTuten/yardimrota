@@ -1,6 +1,6 @@
 # Sunucu
 
-> **Taslak.** Yazan: Kübra Tüten. Uçların ilk sürümünü Rümeysa Akbulut geliştirdi. Bölüm 7'deki süreler geliştirme bilgisayarında ölçüldü. Telefonla yapılacak T3 ve T4 testlerinden sonra güncellenecek.
+> **Taslak.** Yazan: Kübra Tüten. Uçların ilk sürümünü Rümeysa Akbulut geliştirdi. Bölüm 7'deki süreler geliştirme bilgisayarında ölçüldü. Sokak ağındaki yol kapanması süresi iyileştirmeden sonra yeniden ölçülecek; telefonla yapılacak T3 ve T4 testlerinden sonra da güncellenecek.
 
 ## 1. Görevi
 
@@ -43,7 +43,7 @@ Planlama motoru API'den ve veritabanından bağımsızdır. Bu sayede iki parça
 | `GET /planlar/{plan_id}` | Hepsi | Planı ve metrikleri verir |
 | `GET /planlar/{plan_id}/araclar/{arac_id}/rota` | Şoför | Aracın durak listesini verir |
 | `POST /ihtiyaclar` | Saha görevlisi | Noktanın ihtiyacını günceller |
-| `POST /yol-kapanmalari` | Saha görevlisi | Yolu kapatır, etkilenen rotaları yeniler |
+| `POST /yol-kapanmalari` | Saha görevlisi | Konumu bildirilen sokağı kapatır, etkilenen rotaları yeniler |
 | `POST /teslimatlar` | Şoför | Teslimatı kaydeder |
 
 Mobil ve sunucu ekipleri alan adlarını ortak bir API sözleşmesinde belirledi. Hatalar tek biçimde döner: bir hata kodu ve Türkçe bir açıklama.
@@ -75,6 +75,8 @@ Veri değiştiren istekler sırayla işlenir. Böylece aynı kayıt aynı anda b
 
 ## 6. Yol kapandığında
 
+Planlar gerçek sokak ağıyla yapılır (karar K9). Saha görevlisi haritada kapalı yola dokunur, uygulama bu yerin konumunu gönderir. Sunucu konumun 100 metre yakınındaki en yakın sokağı bulur, iki kavşak arasında ve iki yönde kapatır.
+
 ```mermaid
 sequenceDiagram
   participant S as Saha görevlisi
@@ -82,22 +84,37 @@ sequenceDiagram
   participant P as Planlama motoru
   participant F as Şoför
   S->>S: Kaydı telefondaki kuyruğa yaz
-  S->>A: Yol kapandı (N03–N07)
-  A->>P: Aktif planı yenile
+  S->>A: Yol kapandı (konum)
+  A->>P: En yakın sokağı bul, aktif planı yenile
   P-->>A: Rotası değişen araçlar
   A->>A: Plan sürümünü 1 artır
-  A-->>S: Kayıt işlendi
+  A-->>S: Kayıt işlendi, kapanan sokağın çizgisi
   F->>A: Sürüm değişti mi? (5 saniyede bir)
   A-->>F: Yeni sürüm
   F->>A: Rotamı ver
   A-->>F: Güncel rota
 ```
 
-Sürüm yalnızca en az bir aracın rotası değişirse artar. Şoför uygulaması da rotayı yalnızca sürüm değişince yeniden indirir.
+Sürüm yalnızca en az bir aracın rotası değişirse artar. Şoför uygulaması da rotayı yalnızca sürüm değişince yeniden indirir. Aynı sokak yeniden bildirilirse rota ve sürüm değişmez.
+
+Yanıttaki `kapanan_sokak`, kapatılan parçanın harita çizgisidir. Rota yanıtında da her durak için izlenecek sokakların çizgisi (`yol_cizgisi`) bulunur.
+
+Sokak ağıyla birlikte dört hata kodu eklendi:
+
+| Hata kodu | Ne zaman döner |
+|---|---|
+| `konum_gerekli` | Sokak ağlı senaryoda yol, konum yerine iki noktayla bildirilirse |
+| `nokta_cifti_gerekli` | Kuş uçuşu senaryoda yol, iki nokta yerine konumla bildirilirse |
+| `sokak_bulunamadi` | Konumun 100 metre yakınında sokak yoksa |
+| `sokak_agi_disinda` | Yüklenen senaryoda bir depo veya nokta sokak ağına 1 kilometreden uzaksa ya da kapalı sokak konumunda sokak yoksa |
+
+Yolun iki nokta arasında kapatıldığı kuş uçuşu biçimi, testler ve eski senaryolar için korunur.
 
 ## 7. Doğrulama ve ilk ölçümler
 
-Sunucu tarafında 61 otomatik test var. Bunların 15'i API uçlarını sınar: tekrar gelen ve eşzamanlı kayıtlar, geç ulaşan bildirimler, yol kapanması, hata yanıtları. Testler, sunucu kodunu değiştiren her birleştirme isteğinde GitHub Actions üzerinde çalışır.
+Sunucu tarafında 79 otomatik test var. Bunların 23'ü API uçlarını sınar: tekrar gelen ve eşzamanlı kayıtlar, geç ulaşan bildirimler, yol kapanması, hata yanıtları. Bu 23 testin 8'i sokak ağı içindir. Testler, sunucu kodunu değiştiren her birleştirme isteğinde GitHub Actions üzerinde çalışır.
+
+### İlk ölçüm: kuş uçuşu mesafe
 
 Süreleri, testlerdeki senaryo üreticisiyle hazırlanan 4 örnekte ölçtük (3 depo, 20 nokta, 5 araç). İstekler aynı bilgisayardan HTTP ile gönderildi, bu yüzden Wi-Fi gecikmesi dahil değildir.
 
@@ -107,14 +124,31 @@ Süreleri, testlerdeki senaryo üreticisiyle hazırlanan 4 örnekte ölçtük (3
 | Yol kapanması bildirimi ve yeniden planlama | 40 | 13 ms | 37 ms |
 | İhtiyaç bildirimi | 20 | 9 ms | 11 ms |
 
-**Yeniden planlama (T3):** 40 bildirimin hepsinde en az bir rota değişti ve yanıt en geç 37 milisaniyede döndü. Hedef 10 saniyedir. T3 süresi yeni rota şoförün ekranında görününce biter (karar K4). Bunun için şoför uygulaması sürümü 5 saniyede bir sorar, saha kayıtları da beklemeden gönderilir. Emülatör ve yerel sunucuyla yapılan ön denemede yeni rota ekrana 1,6–4,2 saniyede geldi. İki telefonla ölçüm ekranlar tamamlanınca yapılacak.
+40 yol kapanması bildiriminin hepsinde en az bir rota değişti.
+
+### Sokak ağı
+
+S1, S2 ve S3'ün her birinde plan üretildi ve rotaların üzerindeki sekizer sokak art arda kapatıldı. Bildirimler API'ye aynı süreç içinden gönderildi, ağ gecikmesi dahil değildir. 24 bildirimin hiçbirinden sonra araçlar yeni kapatılan sokaktan geçmedi.
+
+Süreler S1'de, sunucu başka iş yapmazken ölçüldü:
+
+| Ölçüm | Tekrar | Süre |
+|---|---|---|
+| Optimize plan üretme | 1 | 8,1 sn |
+| Yol kapanması bildirimi ve yeniden planlama | 8 | 3,4–7,2 sn |
+
+Yeniden planlama kuş uçuşu hesaba göre belirgin biçimde yavaşladı. Yaklaşık 53 bin düğümlü sokak ağında en kısa yollar, her bildirimde hem eski hem yeni durum için baştan hesaplanıyor. Bu değerler ön ölçümdür, iyileştirmeden sonra yenilenecektir.
+
+### T3 ve T4
+
+**Yeniden planlama (T3):** Hedef 10 saniyedir. T3 süresi yeni rota şoförün ekranında görününce biter (karar K4). Bunun için şoför uygulaması sürümü 5 saniyede bir sorar, saha kayıtları da beklemeden gönderilir. Emülatör ve yerel sunucuyla yapılan ön denemede yeni rota ekrana 1,6–4,2 saniyede geldi, ancak bu deneme kuş uçuşu mesafeyle yapıldı. Sokak ağındaki süreye 5 saniyelik sorma aralığı eklenince toplam, en kötü durumda yaklaşık 12 saniyeye çıkarak hedefi aşabilir. İki telefonla ölçüm henüz yapılmadı.
 
 **Kayıt bütünlüğü (T4):** 20 ihtiyaç kaydı gönderildi, sunucu kapatılıp yeniden açıldı ve aynı kayıtlar tekrar gönderildi. İkinci gönderimin hepsi "zaten işlendi" yanıtı aldı, veritabanında 20 kayıt kaldı. Mobil uygulamanın kendi gönderme koduyla da denendi: üç kayıt (ihtiyaç, teslimat, yol kapanması) iki kez gönderildi, ikincisinde "zaten işlendi" yanıtı alındı. Uçak moduyla telefon testi ayrıca yapılacaktır.
 
 ## 8. Sınırlılıklar
 
 - Kullanıcı girişi yoktur ve bağlantı şifresizdir (HTTP). Sistem yalnızca güvenilen bir yerel ağda gösterim için uygundur.
-- Plan üretilirken sunucu diğer isteklere yanıt veremez. Ölçümlerde bu bekleme yaklaşık 4–5 saniyeydi. Gerçek kullanımda planlama ayrı bir süreçte çalıştırılmalıdır.
+- Plan üretilirken sunucu diğer isteklere yanıt veremez. Bu bekleme kuş uçuşu ölçümde yaklaşık 4–5 saniyeydi, sokak ağında 8 saniyeye kadar çıktı. Gerçek kullanımda planlama ayrı bir süreçte çalıştırılmalıdır.
 - En yeni ihtiyaç bildirimi telefonun saatine göre seçilir. Saati yanlış olan bir telefon yanlış bildirimin geçerli kalmasına yol açabilir.
 - Rotadan çıkmış bir durağın geç gelen teslimatı kaydedilir, ama plan metriklerine yansımaz.
 - Yeni bir ihtiyaç bildirimi mevcut planı değiştirmez, bir sonraki plan üretiminde dikkate alınır. Yeni plan da yapılmış teslimatları hesaba katmaz, bu yüzden teslimatlar başlamadan üretilmelidir.
