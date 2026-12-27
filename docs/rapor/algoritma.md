@@ -1,0 +1,103 @@
+# Algoritma
+
+> **Taslak.** Yazan: Rümeysa Akbulut. Bölüm 6'daki sayılar geçicidir, resmî S1–S3 senaryolarıyla yeniden ölçülecek.
+
+## 1. Problem
+
+Elimizde depolar, ihtiyaç noktaları ve araçlar var. İki soruya cevap arıyoruz:
+
+1. Hangi noktaya ne kadar malzeme gidecek?
+2. Hangi araç, hangi noktalara hangi sırayla gidecek?
+
+Plan şu kurallara uymak zorunda:
+
+- Bir depodan, stoğundan fazla malzeme çıkamaz.
+- Bir araç, kapasitesinden (kg) fazla yük taşıyamaz.
+- Bir noktaya, talebinden fazla malzeme gitmez.
+- Kapalı yollar kullanılamaz.
+
+## 2. Genel akış
+
+```mermaid
+flowchart LR
+  S[Senaryo] --> A1[Aşama 1<br>Dağıtım miktarları]
+  A1 --> A2[Aşama 2<br>Araç rotaları]
+  A2 --> D[Boş kapasiteyi<br>doldurma]
+  D --> M[Plan ve metrikler]
+  Y[Yol kapandı] --> R[Yeniden planlama]
+  M --> R
+  R --> M
+```
+
+Problemi iki aşamaya böldük. Önce öncelik kuralıyla miktarları, sonra rotaları hesaplıyoruz. Böylece stok yetmediğinde kime ne kadar gideceği açık bir kurala bağlı kalıyor.
+
+## 3. Yöntem
+
+### 3.1 Mesafe ve süre
+
+İki nokta arasındaki mesafe, kuş uçuşu uzaklığın (haversine) 1,3 yol katsayısıyla çarpımıdır. Varış süresi, yol süresi ile önceki duraklardaki boşaltma sürelerinin (durak başına 10 dakika) toplamıdır. Kapalı bir yolun iki ucu art arda ziyaret edilemez.
+
+### 3.2 Aşama 1: Dağıtım
+
+Her noktanın bir önceliği var. Ağırlıklar bizim varsayımımızdır:
+
+| Öncelik | Ağırlık |
+|---|---|
+| Kritik | 3 |
+| Yüksek | 2 |
+| Normal | 1 |
+
+Stok yetiyorsa her nokta talebinin tamamını alır. Yetmiyorsa önce kritik noktalar karşılanır, kalan stok yüksek ve normal noktalara ağırlıklarıyla orantılı paylaştırılır. Aynı kural araçların toplam kapasitesi için de uygulanır.
+
+### 3.3 Aşama 2: Rota
+
+Bu aşama, çok depolu ve kapasite kısıtlı bir araç rotalama problemidir (CVRP). Çözüm için Google OR-Tools kullandık.
+
+- **Amaç:** Yolda geçen süreyi ve öncelik ağırlıklı varış sürelerini birlikte azaltmak. Bu yüzden kritik noktalar rotada öne çekilir.
+- **Taşınamayan yük:** Her şey araçlara sığmazsa önce düşük öncelikli teslimatlar bırakılır.
+- **Bölme:** Tek araca sığmayan talep birden fazla teslimata bölünür.
+- **Süre sınırı:** Çözücü 5 saniye çalışır ve o ana kadar bulduğu en iyi planı verir. Bunun en iyi plan olduğu garanti edilmez.
+
+Ardından her aracın durak sırası ayrıca iyileştirilir. En fazla 10 duraklı rotalarda en iyi sıra kesin olarak bulunur (dinamik programlama). Son adımda araçlarda kalan boş yer, karşılanmamış taleplerle doldurulur.
+
+**Yedek yöntem:** OR-Tools sonuç bulamazsa noktalar araçlara öncelik sırasıyla yerleştirilir. 10'dan fazla duraklı rotalarda sıra, en yakın komşu ve 2-opt yöntemleriyle kurulur.
+
+### 3.4 Yol kapandığında yeniden planlama
+
+Yalnızca kalan rotasında kapanan yolu kullanan araçların sırası değişir. Teslim edilmiş duraklara dokunulmaz. Araçlar yola yüklü çıktığı için yükler araçlar arasında taşınmaz. Ulaşılamayan duraklar rotadan çıkar ve "karşılanmayan" listesine yazılır.
+
+## 4. Karşılaştırma için basit plan
+
+Sonuçları ölçmek için bir de basit plan ürettik. Bu planda ilk boşalan araç, kendisine en yakın karşılanmamış noktaya gider. Öncelik dikkate alınmaz. İki plan aynı çıktı biçimini ve aynı metrikleri kullanır.
+
+## 5. Doğrulama
+
+Otomatik testler stok, kapasite, talep ve kapalı yol kurallarını plan çıktısı üzerinden ayrıca kontrol eder. Stok kıtlığı, 25 kapalı yol, ulaşılamayan nokta, araçsız senaryo ve OR-Tools'un sonuç vermemesi gibi durumlar da test edilir.
+
+## 6. İlk sonuçlar
+
+Resmî senaryolar henüz hazır olmadığı için testlerdeki senaryo üreticisini kullandık (3 depo, 20 nokta, 5 araç). Her senaryo türünde 4 farklı örnek çalıştırdık. Tablodaki değerler bu 4 örneğin ortalamasıdır.
+
+| Senaryo | Plan | Karşılanan talep | Kritik talep | Ort. teslim (dk) | Kritik ort. teslim (dk) | En uzun teslim (dk) | Toplam km |
+|---|---|---|---|---|---|---|---|
+| S1 Temel | Basit | %100 | %100 | 37,7 | 38,6 | 98,8 | 116,0 |
+| S1 Temel | Optimize | %100 | %100 | **35,0** | **23,4** | **75,9** | **81,6** |
+| S2 Stok kıtlığı | Basit | %69,9 | %69,1 | **25,0** | **16,0** | **61,5** | **57,2** |
+| S2 Stok kıtlığı | Optimize | %69,9 | **%100** | 49,4 | 20,4 | 142,7 | 129,4 |
+| S3 Yol kapanması | Basit | %100 | %100 | 37,7 | 38,6 | 98,8 | 115,7 |
+| S3 Yol kapanması | Optimize | %100 | %100 | **34,9** | **23,4** | **75,6** | **81,7** |
+
+Optimize plan her örnekte yaklaşık 5 saniyede hazırlandı. Yeniden planlama hesabı 0,01 saniyenin altında sürdü. Bu süreye ağ ve veritabanı dahil değil.
+
+**Stok yettiğinde (S1, S3):** Toplam yol yaklaşık %30 kısaldı. Kritik noktalara ortalama teslim süresi yaklaşık %39 azaldı, ama kazanç örnekten örneğe değişti: %55, %37, %46 ve %0. Bütün noktaların ortalamasında kazanç %2–11'de kaldı ve %20 hedefine ulaşılamadı.
+
+**Stok yetmediğinde (S2):** Optimize plan kritik taleplerin tamamını karşıladı, basit plan %69,1'inde kaldı. Bunun bedeli daha uzun yol ve daha uzun teslim süresi oldu. Süreler doğrudan karşılaştırılamaz, çünkü ortalamaya yalnızca malzeme ulaşan noktalar giriyor. Basit plan ortalama 14, optimize plan 19 noktaya ulaştı. Kritik 5 noktadan basit plan ortalama 3'üne, optimize plan 5'ine de gitti.
+
+**%20 hedefi neden tutmadı?** S1'in 3 örneğinde öncelikleri kapatıp yalnızca ortalama süreyi kısaltmayı denedik. Kazanç yine %10–18'de kaldı. Bu, hedefin bu senaryolar için yüksek olabileceğini gösteriyor. Ölçütün nasıl tanımlanacağına ekip karar verecek.
+
+## 7. Sınırlılıklar
+
+- Mesafeler gerçek yol ağından değil, kuş uçuşu uzaklıktan hesaplanıyor. Trafik ve yol durumu hesaba katılmıyor.
+- Her araç tek sefer yapıyor. Depoya dönüş süreye ve kilometreye eklenmiyor.
+- Öncelik ağırlıkları, yol katsayısı ve boşaltma süresi varsayımdır.
+- Sonuçlar az sayıda temsili örneğe dayanıyor, gerçek bir afet için genellenemez.
