@@ -93,7 +93,9 @@ Optimize plan her örnekte yaklaşık 5 saniyede hazırlandı. Yeniden planlama 
 
 **Stok yetmediğinde (S2):** Optimize plan kritik taleplerin tamamını karşıladı, basit plan %69,1'inde kaldı. Bunun bedeli daha uzun yol ve daha uzun teslim süresi oldu. Süreler doğrudan karşılaştırılamaz, çünkü ortalamaya yalnızca malzeme ulaşan noktalar giriyor. Basit plan ortalama 14, optimize plan 19 noktaya ulaştı. Kritik 5 noktadan basit plan ortalama 3'üne, optimize plan 5'ine de gitti.
 
-**%20 hedefi neden tutmadı?** S1'in 3 örneğinde öncelikleri kapatıp yalnızca ortalama süreyi kısaltmayı denedik. Kazanç yine %10–18'de kaldı. Bu, hedefin bu senaryolar için yüksek olabileceğini gösteriyor. Ölçütün nasıl tanımlanacağına ekip karar verecek.
+**%20 hedefi neden tutmadı?** S1'in 3 örneğinde öncelikleri kapatıp yalnızca ortalama süreyi kısaltmayı denedik. Kazanç yine %10–18'de kaldı. Bu, hedefin bu senaryolar için yüksek olabileceğini gösteriyor.
+
+**Ölçüt değişikliği:** Bu sonuçları gördükten sonra ekip, ölçütü kritik noktaların ortalama teslim süresi olarak değiştirdi (karar K6). Gerekçe, yöntemin baştan kritik noktaları öne alacak şekilde tasarlanmış olmasıdır. Yeni ölçüt S1 ve S3'te değerlendirilir. Bütün noktaların ortalaması da raporlanmaya devam eder.
 
 ### Daha büyük senaryolar
 
