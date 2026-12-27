@@ -4,7 +4,7 @@
 
 - Biçim: JSON, UTF-8. Zamanlar ISO 8601 (`2027-02-01T10:15:00+03:00`).
 - Miktarlar: `su_l` (litre), `gida_koli`, `battaniye`, `ilac_kiti` (adet).
-- Mobilden gelen her kayıtta `cihaz_kayit_id` (UUID) bulunur. Sunucu aynı kimliği ikinci kez alırsa kaydı tekrar işlemez, ilk yanıtı döner (çevrimdışı senkronizasyon için).
+- Mobilden gelen her kayıtta `cihaz_kayit_id` (UUID) bulunur. Sunucu aynı kimliği ikinci kez alırsa kaydı tekrar işlemez, 200 `zaten_islendi` döner (çevrimdışı senkronizasyon için; bkz. [yanıt kuralları](#mobil-kayıtların-yanıt-kuralları-post-ihtiyaclar-yol-kapanmalari-teslimatlar)).
 
 | Yöntem | Yol | Kim çağırır | Açıklama |
 |---|---|---|---|
@@ -87,9 +87,12 @@ Hata yanıtı: `{ "hata": "nokta_bulunamadi", "mesaj": "N99 senaryoda yok" }` (H
 |---|---|---|---|
 | Yeni kayıt işlendi | 201 | `{ "cihaz_kayit_id": "…", "durum": "islendi" }` | Kaydı yerel kuyruktan siler |
 | Aynı `cihaz_kayit_id` daha önce işlenmiş | 200 | `{ "cihaz_kayit_id": "…", "durum": "zaten_islendi" }` | Kaydı siler (başarı sayılır) |
+| Aynı `cihaz_kayit_id` başka türde bir kayıtta kullanılmış | 400 | Hata yanıtı: `kayit_kimligi_cakisti` | Tekrar denemez, kaydı **hatalı** olarak işaretler |
 | Geçersiz veri (bilinmeyen nokta, negatif miktar…) | 400 / 404 / 422 | Hata yanıtı | Tekrar denemez, kaydı **hatalı** olarak işaretler, kullanıcıya gösterir |
 | Sunucu hatası | 5xx | – | Daha sonra tekrar dener (üstel bekleme) |
 | Ağ yok / zaman aşımı | – | – | Daha sonra tekrar dener |
+
+`POST /ihtiyaclar` için ek kural: Aynı nokta için birden çok bildirim gelirse `zaman` değeri en yeni olan geçerlidir. Geç ulaşan eski bildirim saklanır ama ihtiyacı değiştirmez, yanıtı yine 201 `islendi` olur. Senaryo yeniden yüklenince bu karşılaştırma sıfırlanır.
 
 ## Rota güncellemesi
 
