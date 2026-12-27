@@ -1,0 +1,32 @@
+name: mobile
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-37.0 build-tools;36.1.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --console=plain assembleDebug testDebugUnitTest lintDebug
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapor
+          path: |
+            mobile/app/build/reports/
+            mobile/app/build/test-results/
