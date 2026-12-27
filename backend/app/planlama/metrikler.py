@@ -23,13 +23,16 @@ def rota_ciktisi(harita: Harita, arac: Arac, duraklar: list[tuple[str, dict]], g
                       "gecilecek_noktalar": [{"id": k, "konum": list(harita.konum[k])}
                                              for k in harita.ara_noktalar(yer, nokta)],
                       "varis_dk": round(varis, 1), "yuk": {m: _tam(v) for m, v in yuk.items()}})
+        if (cizgi := harita.yol_cizgisi(yer, nokta)) is not None:  # yalnızca sokak haritasında
+            cikti[-1]["yol_cizgisi"] = cizgi
         dakika, yer = varis + harita.bosaltma_dk, nokta
     return {"arac_id": arac.id, "duraklar": cikti, "toplam_km": round(km, 2)}
 
 
-def plan_ciktisi(senaryo: Senaryo, planlar: list[AracPlani], cozum_suresi_sn: float) -> dict:
+def plan_ciktisi(senaryo: Senaryo, planlar: list[AracPlani], cozum_suresi_sn: float,
+                 harita: Harita | None = None) -> dict:
     """Basit ve optimize plan için ortak çıktı."""
-    harita = Harita(senaryo)
+    harita = harita or Harita(senaryo)
     araclar = {a.id: a for a in senaryo.araclar}
     rotalar = [rota_ciktisi(harita, araclar[p.arac_id], p.duraklar) for p in planlar]
     return {"araclar": rotalar, **ozet(senaryo, rotalar, cozum_suresi_sn)}

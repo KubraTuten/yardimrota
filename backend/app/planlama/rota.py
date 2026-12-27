@@ -176,11 +176,11 @@ def _rotala(harita: Harita, araclar: list[Arac], isler: list[Is],
     return rotalar
 
 
-def optimize_plan(senaryo: Senaryo) -> list[AracPlani]:
+def optimize_plan(senaryo: Senaryo, harita: Harita | None = None) -> list[AracPlani]:
     planlar = {a.id: AracPlani(a.id) for a in senaryo.araclar}
     if not senaryo.araclar:
         return []
-    harita = Harita(senaryo)
+    harita = harita or Harita(senaryo)
     noktalar = {n.id: n for n in senaryo.ihtiyac_noktalari}
     araclar = {a.id: a for a in senaryo.araclar}
     en_buyuk = max(a.kapasite_kg for a in senaryo.araclar)

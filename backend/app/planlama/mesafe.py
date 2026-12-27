@@ -7,6 +7,15 @@ from .ortak import EPS
 YASAK = math.inf
 
 
+def kus_ucusu_km(k1, k2) -> float:
+    """Haversine: iki [enlem, boylam] konumu arasındaki uzaklık."""
+    (e1, b1), (e2, b2) = k1, k2
+    f1, f2 = math.radians(e1), math.radians(e2)
+    h = (math.sin((f2 - f1) / 2) ** 2
+         + math.cos(f1) * math.cos(f2) * math.sin(math.radians(b2 - b1) / 2) ** 2)
+    return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(h)))
+
+
 class Harita:
     """Depo ve noktalar arası en kısa mesafe (km). Hiç açık yol yoksa YASAK."""
 
@@ -28,14 +37,12 @@ class Harita:
         """a'dan b'ye giderken üzerinden geçilen nokta ve depolar, uçlar hariç. Doğrudan gidiliyorsa boş."""
         return list(self._ara.get((a, b), ()))
 
+    def yol_cizgisi(self, a: str, b: str) -> list | None:
+        """Sokak sokak izlenen yol. Kuş uçuşu hesapta yoktur, bkz. sokak.py."""
+        return None
+
     def _dogrudan(self, a: str, b: str) -> float:
-        if a == b:
-            return 0.0
-        (e1, b1), (e2, b2) = self.konum[a], self.konum[b]
-        f1, f2 = math.radians(e1), math.radians(e2)
-        h = (math.sin((f2 - f1) / 2) ** 2
-             + math.cos(f1) * math.cos(f2) * math.sin(math.radians(b2 - b1) / 2) ** 2)
-        return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(h))) * self.katsayi
+        return kus_ucusu_km(self.konum[a], self.konum[b]) * self.katsayi
 
     def _dolasmalari_ekle(self) -> None:
         """Floyd-Warshall: araç başka bir nokta veya depo üzerinden geçebilir."""

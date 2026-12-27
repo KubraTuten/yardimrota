@@ -6,9 +6,9 @@ from .mesafe import YASAK, Harita
 from .ortak import AGIRLIK, EPS, AracPlani, cikar, doldur, kg_hesapla
 
 
-def basit_plan(senaryo: Senaryo) -> list[AracPlani]:
+def basit_plan(senaryo: Senaryo, harita: Harita | None = None) -> list[AracPlani]:
     """Karşılaştırma planı: ilk boşalan araç en yakın karşılanmamış noktaya gider, öncelik yok."""
-    harita = Harita(senaryo)
+    harita = harita or Harita(senaryo)
     stok = {d.id: dict(d.stok) for d in senaryo.depolar}
     kalan = {n.id: dict(n.talep) for n in senaryo.ihtiyac_noktalari}
     planlar = {a.id: AracPlani(a.id) for a in senaryo.araclar}
