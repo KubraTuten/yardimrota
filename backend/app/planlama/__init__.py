@@ -48,8 +48,10 @@ def yeniden_planla(senaryo: Senaryo, plan: dict, a: str, b: str,
         yukler = {d["nokta_id"]: d["yuk"] for d in rota["duraklar"] if (arac.id, d["nokta_id"]) not in teslim_edilen}
         yer = gecmis[-1]["nokta_id"] if gecmis else arac.depo
         yol = [yer, *yukler]
-        # Doğrudan ya da dolaşırken kapanan yolu kullanan bacak uzar.
-        if any(harita.km(x, y) > onceki.km(x, y) + EPS for x, y in zip(yol, yol[1:])):
+        # Doğrudan ya da dolaşırken kapanan yolu kullanan bacak uzar; eşit uzunlukta başka yol varsa
+        # yalnızca geçilecek noktalar değişir.
+        if any(harita.km(x, y) > onceki.km(x, y) + EPS or harita.ara_noktalar(x, y) != onceki.ara_noktalar(x, y)
+               for x, y in zip(yol, yol[1:])):
             sira = sirala(harita, yer, arac.hiz_kmsa, {n: oncelik[n] for n in yukler})
             yeni = rota_ciktisi(harita, arac, [(n, yukler[n]) for n in sira], gecmis)
             if yeni != rota:  # aynı yol yeniden bildirildiyse rota zaten günceldir

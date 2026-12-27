@@ -2,6 +2,7 @@
 import math
 
 from ..models import Senaryo
+from .ortak import EPS
 
 YASAK = math.inf
 
@@ -16,11 +17,16 @@ class Harita:
         kapali = {frozenset(c) for c in senaryo.kapali_yollar}
         self._km = {a: {b: YASAK if frozenset((a, b)) in kapali and a != b else self._dogrudan(a, b)
                         for b in self.konum} for a in self.konum}
+        self._ara: dict[tuple[str, str], list[str]] = {}  # yalnızca dolaşılan bacaklar
         if kapali:
             self._dolasmalari_ekle()
 
     def km(self, a: str, b: str) -> float:
         return self._km[a][b]
+
+    def ara_noktalar(self, a: str, b: str) -> list[str]:
+        """a'dan b'ye giderken üzerinden geçilen nokta ve depolar, uçlar hariç. Doğrudan gidiliyorsa boş."""
+        return list(self._ara.get((a, b), ()))
 
     def _dogrudan(self, a: str, b: str) -> float:
         if a == b:
@@ -35,10 +41,11 @@ class Harita:
         """Floyd-Warshall: araç başka bir nokta veya depo üzerinden geçebilir."""
         for ara in self._km:
             aradan = self._km[ara]
-            for satir in self._km.values():
+            for a, satir in self._km.items():
                 ilk = satir[ara]
                 if ilk == YASAK:
                     continue
                 for b, ikinci in aradan.items():
-                    if ilk + ikinci < satir[b]:
+                    if ilk + ikinci < satir[b] - EPS:  # yuvarlama farkı dolaşma sayılmasın
                         satir[b] = ilk + ikinci
+                        self._ara[a, b] = [*self.ara_noktalar(a, ara), ara, *self.ara_noktalar(ara, b)]
