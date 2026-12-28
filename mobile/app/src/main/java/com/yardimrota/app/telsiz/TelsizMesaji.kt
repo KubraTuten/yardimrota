@@ -114,9 +114,9 @@ fun imzala(mesaj: TelsizMesaji, anahtar: CihazAnahtari): String {
  * cihazların mesajı kabul edilir; telsizde herkes yayın yapabildiği için imzasız ya da tanınmayan mesaj yok sayılır.
  */
 class TelsizDogrulayici(guvenilen: Collection<ByteArray>) {
-    private val anahtarlar: Map<String, PublicKey> = guvenilen.associate { a ->
-        cihazKimligi(a) to KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(a))
-    }
+    private val anahtarlar: Map<String, PublicKey> = guvenilen.mapNotNull { a ->
+        runCatching { cihazKimligi(a) to KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(a)) }.getOrNull()
+    }.toMap()
 
     fun dogrula(metin: String): TelsizMesaji? {
         if (metin.toByteArray().size > EN_BUYUK_BAYT) return null
