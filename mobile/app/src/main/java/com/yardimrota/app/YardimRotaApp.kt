@@ -13,6 +13,8 @@ import com.yardimrota.app.telsiz.KeystoreAnahtari
 import com.yardimrota.app.telsiz.TelsizMerkezi
 import com.yardimrota.app.sync.SenkronPlanlayici
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -50,9 +52,20 @@ class YardimRotaApp : Application() {
         TelsizMerkezi(kanal, KeystoreAnahtari(), api, filesDir, senaryoId, kapsam)
     }
 
-    /** Ekran açılınca çağrılır: anahtar kaydı ve güvenilen listesi internet varken güncellenir. */
+    private var anahtarIsi: Job? = null
+
+    /**
+     * Ekran açılınca çağrılır: anahtar kaydı ve güvenilen listesi internet varken 30 sn'de bir güncellenir.
+     * Tek seferlik indirme yetmez: sonradan kaydolan telefonun mesajı yoksa reddedilir.
+     */
     fun telsiziHazirla(rol: String) {
-        kapsam.launch { telsiz.anahtarlariEsitle(rol) }
+        anahtarIsi?.cancel()
+        anahtarIsi = kapsam.launch {
+            while (true) {
+                telsiz.anahtarlariEsitle(rol)
+                delay(30_000)
+            }
+        }
     }
 
     override fun onCreate() {
