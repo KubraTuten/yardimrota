@@ -67,6 +67,8 @@ Bir noktaya birden fazla araç uğradığında son teslimatın varış zamanı k
 
 ## T3 ve T4 · Telefon ölçümleri
 
+[Sunucu provasında](../06-test-plani.md) A1 rotası 10 ayrı sokak kapanmasında güncellendi. Yerel API üzerinden güncel rotayı alma süresi ortalama 2,31 saniye, en fazla 2,90 saniyeydi. Ayrı yapılan iki 20 kayıtlık denemede sunucu uygulaması yeni bir süreçte açıldıktan sonra yeniden gönderilen 40 isteğin tamamını tanıdı. Çift kayıt oluşmadı.
+
 S3'te önceden kapatılan yollarla plan üretmek, sürüş sırasında gelen yeni bildirimin şoför ekranına ulaşma süresini ölçmez. Bu nedenle T3 ve T4 için henüz başarı kararı verilmedi.
 
 | Test | Uygulama ve kanıt | Kabul ölçütü | Sonuç |

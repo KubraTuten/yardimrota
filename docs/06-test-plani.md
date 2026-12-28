@@ -76,4 +76,15 @@ Backend bağımlılıkları kuruluysa depo kökünde PowerShell ile yeni bir ç�
 backend/.venv/Scripts/python.exe data/t1_t2.py | Set-Content -Encoding ascii t1-t2-yeni.csv
 ```
 
-T3 ve T4 için telefon ölçümleri bekleniyor.
+## T3 ve T4 öncesi yerel sunucu provası · 28 Aralık 2026
+
+[Prova betiği](../data/sunucu_provasi.py) S1 senaryosunu geçici SQLite dosyalarında çalıştırır. Depo kökünde PowerShell ile yeni bir ölçüm alınabilir.
+
+```powershell
+backend/.venv/Scripts/python.exe data/sunucu_provasi.py | Set-Content -Encoding ascii sunucu-prova-yeni.csv
+```
+
+- **Rota güncellemesi.** Aynı başlangıç planının bağımsız kopyalarında A1 güzergâhındaki 10 farklı sokak parçası tek tek kapatıldı. Her denemede sürüm 1'den 2'ye çıktı, duraklar korundu ve yeni yol çizgisi kapalı parçadan geçmedi. FastAPI TestClient ile kapanma isteğinin başlangıcından güncel rotanın alınmasına kadar geçen süre [10 denemede](../data/sunucu-prova.csv) ortalama 2,310 saniye, en fazla 2,897 saniyeydi. Telefon bağlantısı, sürüm sorgulama aralığı ve çizim süresi bu ölçüme dahil değildir.
+- **Yeniden gönderim.** Bir veritabanında 20 ihtiyaç, diğerinde 18 ihtiyaç, 1 yol kapanması ve 1 teslimat kaydı işlendi. İlk işlem süreci sonlandıktan sonra yeni bir süreç aynı dosyaları açıp kayıtları aynı kimliklerle ters sırada gönderdi. İki grupta da 20 ilk istek `201 islendi`, 20 tekrar `200 zaten_islendi` döndürdü. Her grupta 20 benzersiz satır kaldı. Karma gruptaki teslimat sayısı bir olarak kaldı.
+
+T3 ve T4 telefon ölçümleri bekleniyor. Bu prova cihazdaki kayıt kuyruğunu ve gerçek çevrimdışı gönderimi sınamaz.
