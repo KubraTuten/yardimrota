@@ -8,6 +8,9 @@ import com.yardimrota.app.data.remote.SahteApiServisi
 import com.yardimrota.app.data.repo.KayitDeposu
 import com.yardimrota.app.data.repo.OnbellekliVeri
 import com.yardimrota.app.rota.SokakAgiDeposu
+import com.yardimrota.app.telsiz.BenzetimKanali
+import com.yardimrota.app.telsiz.KeystoreAnahtari
+import com.yardimrota.app.telsiz.TelsizMerkezi
 import com.yardimrota.app.sync.SenkronPlanlayici
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +29,10 @@ class YardimRotaApp : Application() {
         if (BuildConfig.SAHTE_API) SahteApiServisi() else AgIstemcisi.olustur(BuildConfig.API_TABAN_URL)
     }
     val kayitDeposu by lazy {
-        KayitDeposu(veritabani.bekleyenKayitDao(), senkronuTetikle = { SenkronPlanlayici.planla(this) })
+        KayitDeposu(
+            veritabani.bekleyenKayitDao(), senkronuTetikle = { SenkronPlanlayici.planla(this) },
+            telsizeYayinla = { telsiz.kapaliYolYayinla(it) }
+        )
     }
     val veri by lazy { OnbellekliVeri(api, veritabani.onbellekDao()) }
     val senaryoId: String get() = BuildConfig.SENARYO_ID
@@ -34,6 +40,20 @@ class YardimRotaApp : Application() {
     /** İnternetsiz rota için telefondaki sokak ağı (#95). */
     val sokakAgi by lazy { SokakAgiDeposu(api, filesDir) }
     private val kapsam = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Telsiz (#96). TELSIZ_ADRES boşsa kanal yok: mesaj gönderilmez, gelmez. */
+    val telsiz by lazy {
+        val kanal = BuildConfig.TELSIZ_ADRES.takeIf { it.isNotBlank() }?.let {
+            val (adres, port) = it.split(":").let { p -> p[0] to (p.getOrNull(1)?.toInt() ?: 8001) }
+            BenzetimKanali(adres, port, kapsam)
+        }
+        TelsizMerkezi(kanal, KeystoreAnahtari(), api, filesDir, senaryoId, kapsam)
+    }
+
+    /** Ekran açılınca çağrılır: anahtar kaydı ve güvenilen listesi internet varken güncellenir. */
+    fun telsiziHazirla(rol: String) {
+        kapsam.launch { telsiz.anahtarlariEsitle(rol) }
+    }
 
     override fun onCreate() {
         super.onCreate()

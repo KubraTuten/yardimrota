@@ -139,3 +139,10 @@ data class RotaDto(
     @SerializedName("toplam_km") val toplamKm: Double,
     val surum: Int = 1
 )
+
+/** POST /cihaz-anahtarlari. [acikAnahtar]: X.509 ECDSA P-256, base64. [rol]: saha, sofor, koordinator. */
+data class CihazAnahtarIstegi(@SerializedName("acik_anahtar") val acikAnahtar: String, val rol: String)
+
+data class CihazAnahtariDto(val cihaz: String, val rol: String, @SerializedName("acik_anahtar") val acikAnahtar: String)
+
+data class CihazAnahtarlariDto(val anahtarlar: List<CihazAnahtariDto> = emptyList())

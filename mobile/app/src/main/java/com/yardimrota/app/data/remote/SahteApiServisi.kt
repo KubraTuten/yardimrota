@@ -69,6 +69,20 @@ class SahteApiServisi(private val gecikmeMs: Long = 400) : ApiServisi {
     override suspend fun sokakAgi(etiket: String?): Response<ResponseBody> =
         Response.error(404, "{\"hata\":\"sokak_agi_yok\"}".toResponseBody("application/json".toMediaType()))
 
+    private val anahtarlar = ConcurrentHashMap<String, CihazAnahtariDto>()
+
+    override suspend fun cihazAnahtariKaydet(istek: CihazAnahtarIstegi): Response<Unit> {
+        delay(gecikmeMs)
+        val kimlik = com.yardimrota.app.telsiz.cihazKimligi(java.util.Base64.getDecoder().decode(istek.acikAnahtar))
+        val yeni = anahtarlar.put(kimlik, CihazAnahtariDto(kimlik, istek.rol, istek.acikAnahtar)) == null
+        return Response.success(if (yeni) 201 else 200, Unit)
+    }
+
+    override suspend fun cihazAnahtarlari(): CihazAnahtarlariDto {
+        delay(gecikmeMs)
+        return CihazAnahtarlariDto(anahtarlar.values.sortedBy { it.cihaz })
+    }
+
     override suspend fun ihtiyacGonder(istek: IhtiyacIstegi) = kaydet(istek.cihazKayitId, istek)
     override suspend fun yolKapanmasiGonder(istek: YolKapanmasiIstegi) = kaydet(istek.cihazKayitId, istek)
     override suspend fun teslimatGonder(istek: TeslimatIstegi) = kaydet(istek.cihazKayitId, istek)

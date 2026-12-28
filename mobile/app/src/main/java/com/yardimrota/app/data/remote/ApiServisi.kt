@@ -29,6 +29,14 @@ interface ApiServisi {
     @GET("sokak-agi")
     suspend fun sokakAgi(@Header("If-None-Match") etiket: String?): Response<ResponseBody>
 
+    /** Telsiz imza anahtarını kaydeder (docs/07 "Telsiz mesajı"). Aynı anahtar yeniden gelirse 200. */
+    @POST("cihaz-anahtarlari")
+    suspend fun cihazAnahtariKaydet(@Body istek: CihazAnahtarIstegi): Response<Unit>
+
+    /** Telsiz mesajı doğrulamak için güvenilen telefon anahtarları. */
+    @GET("cihaz-anahtarlari")
+    suspend fun cihazAnahtarlari(): CihazAnahtarlariDto
+
     // Kayıt uçları: 201 yeni, 200 zaten işlendi, 4xx kalıcı hata, 5xx tekrar dene (docs/07).
     @POST("ihtiyaclar")
     suspend fun ihtiyacGonder(@Body istek: IhtiyacIstegi): Response<Unit>
