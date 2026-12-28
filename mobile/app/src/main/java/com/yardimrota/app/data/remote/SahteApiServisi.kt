@@ -1,6 +1,9 @@
 package com.yardimrota.app.data.remote
 
 import kotlinx.coroutines.delay
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.Response
 import java.util.concurrent.ConcurrentHashMap
 
@@ -61,6 +64,10 @@ class SahteApiServisi(private val gecikmeMs: Long = 400) : ApiServisi {
         delay(gecikmeMs)
         return rotalar[aracId] ?: error("Sahte API: $aracId için rota yok")
     }
+
+    /** Sahte sunucuda sokak ağı yok: telefon internetsiz rota hesaplamaz, sunucunun rotasını kullanır. */
+    override suspend fun sokakAgi(etiket: String?): Response<ResponseBody> =
+        Response.error(404, "{\"hata\":\"sokak_agi_yok\"}".toResponseBody("application/json".toMediaType()))
 
     override suspend fun ihtiyacGonder(istek: IhtiyacIstegi) = kaydet(istek.cihazKayitId, istek)
     override suspend fun yolKapanmasiGonder(istek: YolKapanmasiIstegi) = kaydet(istek.cihazKayitId, istek)

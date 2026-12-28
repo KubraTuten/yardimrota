@@ -36,7 +36,9 @@ data class IhtiyacNoktasiDto(
 data class AracDto(
     val id: String,
     val depo: String,
-    @SerializedName("kapasite_kg") val kapasiteKg: Double
+    @SerializedName("kapasite_kg") val kapasiteKg: Double,
+    /** Ortalama hız; telefonda rota hesaplanırken kullanılır (#95). */
+    @SerializedName("hiz_kmsa") val hizKmsa: Double? = null
 )
 
 data class SenaryoDto(
@@ -48,7 +50,9 @@ data class SenaryoDto(
     /** "sokak": kapalı yol haritadan konumla bildirilir (K9). Eski sunucuda yok (null). */
     @SerializedName("yol_agi") val yolAgi: String? = null,
     /** Kapanan yerlerin [enlem, boylam] konumları (yalnızca sokak ağlı senaryoda). */
-    @SerializedName("kapali_sokaklar") val kapaliSokaklar: List<List<Double>>? = null
+    @SerializedName("kapali_sokaklar") val kapaliSokaklar: List<List<Double>>? = null,
+    /** Planlama varsayımları, ör. "bosaltma_dk" (durakta boşaltma süresi). */
+    val varsayimlar: Map<String, Double>? = null
 ) {
     val kapaliYerler: List<List<Double>> get() = kapaliSokaklar.orEmpty()
 }
