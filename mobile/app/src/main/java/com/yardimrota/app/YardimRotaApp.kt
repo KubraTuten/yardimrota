@@ -7,7 +7,12 @@ import com.yardimrota.app.data.remote.ApiServisi
 import com.yardimrota.app.data.remote.SahteApiServisi
 import com.yardimrota.app.data.repo.KayitDeposu
 import com.yardimrota.app.data.repo.OnbellekliVeri
+import com.yardimrota.app.rota.SokakAgiDeposu
 import com.yardimrota.app.sync.SenkronPlanlayici
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 
 /**
@@ -26,9 +31,15 @@ class YardimRotaApp : Application() {
     val veri by lazy { OnbellekliVeri(api, veritabani.onbellekDao()) }
     val senaryoId: String get() = BuildConfig.SENARYO_ID
 
+    /** İnternetsiz rota için telefondaki sokak ağı (#95). */
+    val sokakAgi by lazy { SokakAgiDeposu(api, filesDir) }
+    private val kapsam = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     override fun onCreate() {
         super.onCreate()
         // OpenStreetMap karo sunucuları kimliği belli bir User-Agent ister.
         Configuration.getInstance().userAgentValue = packageName
+        // İnternet varken sokak ağını indir ya da güncelle; yoksa bir sonraki açılışta yeniden denenir.
+        kapsam.launch { sokakAgi.guncelle() }
     }
 }
