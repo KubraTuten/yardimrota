@@ -69,12 +69,12 @@ Bir noktaya birden fazla araç uğradığında son teslimatın varış zamanı k
 
 [Sunucu provasında](../06-test-plani.md) A1 rotası 10 ayrı sokak kapanmasında güncellendi. Yerel API üzerinden güncel rotayı alma süresi ortalama 2,31 saniye, en fazla 2,90 saniyeydi. Ayrı yapılan iki 20 kayıtlık denemede sunucu uygulaması yeni bir süreçte açıldıktan sonra yeniden gönderilen 40 isteğin tamamını tanıdı. Çift kayıt oluşmadı.
 
-S3'te önceden kapatılan yollarla plan üretmek, sürüş sırasında gelen yeni bildirimin şoför ekranına ulaşma süresini ölçmez. Bu nedenle T3 ve T4 için henüz başarı kararı verilmedi.
+T3 için S1'de iki telefonla 10 geçerli ölçüm bekleniyor. T4'te Elif Sara Han'ın Samsung Galaxy A24 (Android 16) ile yaptığı [ihtiyaç kaydı testi](../06-test-plani.md) geçti. [Ekran görüntüsünde](../ekran-goruntuleri/t4-telefon-bekliyor.jpg) 20 kayıt bekliyor. Yol kapanması ve teslimat kayıtları bu telefon denemesine dahil değildi.
 
 | Test | Uygulama ve kanıt | Kabul ölçütü | Sonuç |
 |---|---|---|---|
-| T3 | S3'te aktif rotadaki açık bir yolu saha telefonundan kapat. [Ölçüm aracıyla](../../mobile/araclar/t3_olc.py) bildirim ve şoför ekranındaki yeni rota zamanlarını kaydet. | Fark ≤ 10 sn | Bekliyor |
-| T4 | Uçak modunda 20 farklı kayıt oluştur. Bağlantı dönünce cihaz kayıt kimliklerini sunucudakilerle eşleştir. Eksik ve yinelenen kayıtları ayrı say. | 20 benzersiz kayıt, 0 eksik, 0 tekrar | Bekliyor |
+| T3 | S1'de aktif rotadaki açık bir yolu saha telefonundan kapat. [Ölçüm aracıyla](../../mobile/araclar/t3_olc.py) bildirim ve şoför ekranındaki yeni rota zamanlarını kaydet. | Fark ≤ 10 sn | Bekliyor |
+| T4 | Uçak modunda 20 farklı kayıt oluştur. Bağlantı dönünce cihaz kayıt kimliklerini sunucudakilerle eşleştir. Eksik ve yinelenen kayıtları ayrı say. | 20 benzersiz kayıt, 0 eksik, 0 tekrar | **Geçti** (28.12, telefon): 20/20 kayıt 4 sn'de ulaştı, 0 eksik, 0 tekrar; sunucu yeniden açılınca tekrar gönderilen 20 kaydın hepsi `zaten_islendi` |
 
 Her denemede tarih, cihaz modeli, Android sürümü, uygulama ve sunucu sürümleri, ağ koşulları ve ölçüm dosyası kaydedilecek.
 

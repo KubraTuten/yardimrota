@@ -1,6 +1,6 @@
 # 07 · API sözleşmesi
 
-**Durum: TASLAK.** *Mobil ihtiyaçlarına göre ekler: Elif, 27.12.2026 (aktif plan, `surum`, kayıt yanıt kuralları).* 24 Ocak 2027'de Kübra (sunucu) ve Elif (mobil) tarafından, Rümeysa'nın plan çıktısı onayıyla dondurulur. Sonraki değişiklikler PR ile ve iki tarafın onayıyla yapılır.
+**Durum: DONDU (28.12.2026).** Sunucu: Kübra, mobil: Elif, plan çıktısı: Rümeysa. Sokak ağı değişiklikleri (karar K9, #61) dahildir. Bundan sonraki değişiklikler PR ile ve iki tarafın (Kübra, Elif) onayıyla yapılır; plan çıktısı değişiyorsa Rümeysa'ya da sorulur.
 
 - Biçim: JSON, UTF-8. Zamanlar ISO 8601 (`2027-02-01T10:15:00+03:00`).
 - Miktarlar: `su_l` (litre), `gida_koli`, `battaniye`, `ilac_kiti` (adet).

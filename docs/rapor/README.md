@@ -4,7 +4,7 @@
 
 Rapor editörü Rua Melhem · İç teslim hedefi 21 Şubat 2027
 
-Beş sayfalık özet taslağı [Word](YardimRota-taslak.docx) veya [PDF](YardimRota-taslak.pdf) olarak açabilirsiniz. T3 ve T4 telefon ölçümleri ile arayüz incelemesi tamamlandığında iki dosya da güncellenecek.
+Beş sayfalık özet taslağı [Word](YardimRota-taslak.docx) veya [PDF](YardimRota-taslak.pdf) olarak açabilirsiniz. T3 ölçümleri ile arayüz incelemesi tamamlandığında iki dosya da güncellenecek.
 
 ## Özet
 
@@ -27,23 +27,25 @@ Kritik noktalara ortalama teslim süresi temel senaryoda (S1) %62,6, yol kapanma
 | 3. [Algoritma](algoritma.md) | Rümeysa | Dağıtım, rota seçimi ve karşılaştırma yöntemi |
 | 4. [Sunucu](sunucu.md) | Kübra | API, kayıt bütünlüğü ve yeniden planlama |
 | 5. [Mobil veri katmanı](mobil.md) | Elif | Yerel kayıt, senkronizasyon ve önbellek |
-| 6. Arayüz ve harita | Meryem | [Ekran görüntüleri](../ekran-goruntuleri/) taslağa eklendi. Arayüz açıklamalarının incelemesi bekleniyor. |
-| 7. [Testler ve bulgular](test.md) | Rua | T1 ve T2 sonuçları, T3 ve T4 ölçüm planı |
-| 8. Sonuç ve sınırlılıklar | Rua | Telefon ölçümlerinden sonra güncellenecek |
+| 6. [Arayüz ve harita](arayuz.md) | Meryem | Taslağı Elif yazdı (#77). Ekranlar, harita, renk ve tema, erişilebilirlik |
+| 7. [Testler ve bulgular](test.md) | Rua | T1, T2 ve T4 sonuçları ile T3 ölçüm planı |
+| 8. Sonuç ve sınırlılıklar | Rua | T3 ölçümünden sonra güncellenecek |
 | Video | Meryem | [Senaryo](video-senaryosu.md) hazır, çekim bekleniyor |
 
 ## Sonuç ve sınırlılıklar
 
 Ölçümlerde önceliklendirme, sınırlı stoğun kritik noktalara ulaşan payını artırdı. Bu kazanımın diğer teslimatlara etkisini değerlendirmek için kritik noktaların ve tüm noktaların sürelerini birlikte raporluyoruz.
 
-Mesafeler [OpenStreetMap](https://www.openstreetmap.org/copyright) sokak ağı üzerinden hesaplanır. Konumlar temsilidir. Model canlı trafik ve değişen yol koşullarını hesaba katmaz. Her kapanma bildirimi yalnızca iki kavşak arasındaki bir sokak parçasını kapsar. Birden fazla sokağı etkileyen bir olay için ayrı bildirimler gerekir. T3 ve T4 telefon ölçümleri tamamlandığında bu bölüme mobil gecikme ve çevrimdışı kayıt sonuçları eklenecek.
+Mesafeler [OpenStreetMap](https://www.openstreetmap.org/copyright) sokak ağı üzerinden hesaplanır. Konumlar temsilidir. Model canlı trafik ve değişen yol koşullarını hesaba katmaz. Her kapanma bildirimi yalnızca iki kavşak arasındaki bir sokak parçasını kapsar. Birden fazla sokağı etkileyen bir olay için ayrı bildirimler gerekir.
+
+Samsung Galaxy A24'te uçak modunda oluşturulan 20 ihtiyaç kaydının tamamı bağlantı döndükten sonra 4 saniye içinde sunucuya ulaştı. Kayıp veya çift kayıt görülmedi. Bu sonuç tek cihazdaki ihtiyaç bildirimlerini kapsar. Yol kapanması ve teslimat kayıtlarının telefonda doğrulanması ile iki telefonlu T3 ölçümü bekleniyor.
 
 ## Teslim öncesi kontrol
 
 - [ ] Takım adı, kategori ve teslim biçimini doğrula.
-- [ ] Arayüz bölümünü ve açıklamalı ekran görüntülerini ekle.
+- [ ] Arayüz taslağını ve ekran açıklamalarını Meryem ile gözden geçir.
 - [ ] Algoritma bölümündeki ön denemeleri S1–S3 sonuçlarından ayrı göster.
-- [ ] T3 ve T4 kanıtlarını ekleyip sunucu, mobil ve test bölümlerini karşılaştır.
+- [ ] T3 kanıtlarını ekleyip sunucu, mobil ve test bölümlerini karşılaştır.
 - [ ] Bölümleri tek belgede birleştir, tablo ve şekil numaralarını kontrol et.
 - [ ] Gösterim videosunu (2–3 dk), son raporu ve teslim makbuzunu doğrula.
 

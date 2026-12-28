@@ -6,7 +6,7 @@ Rua, S1–S3 için **basit plan** ve **optimize plan** sonuçlarını ayrı kayd
 |---|---|---|---|---|
 | T1 | Karşılanan talep (%) | Optimize planda ≥ %90 (3 senaryonun ortalaması); S2'de kritik noktalar %100 | `POST /planlar` sonucu metrikleri | Rua + Rümeysa |
 | T2 | Kritik noktaların ortalama teslim süresi (K6) | S1 ve S3'te basit plana göre ≥ %20 kısa. Bütün noktaların ortalaması ikincil gösterge olarak tabloya yazılır. S2'de süre karşılaştırılmaz (kritik talep T1'de) | Aynı senaryo, 10 tekrar, ortalama. `POST /planlar` metriklerinden (`kritik_ortalama_teslim_dk`) | Rua + Rümeysa |
-| T3 | Yeniden planlama süresi | Yol kapanması bildiriminden yeni rotanın şoför ekranında görünmesine ≤ 10 sn | S3, iki telefon, `mobile/araclar/t3_olc.py` (bkz. mobil README "T3 ölçümü") | Rua + Kübra + Elif |
+| T3 | Yeniden planlama süresi | Yol kapanması bildiriminden yeni rotanın şoför ekranında görünmesine ≤ 10 sn | S1, iki telefon, `mobile/araclar/t3_olc.py` (bkz. mobil README "T3 ölçümü") | Rua + Kübra + Elif |
 | T4 | Çevrimdışı kayıt bütünlüğü | Uçak modunda girilen 20 kaydın 20'si sunucuya **bir kez** ulaşır | Uçak modu → kayıt → bağlantı → sunucuda sayım | Elif + Kübra + Rua |
 | T5 (isteğe bağlı) | Çözüm süresi | S1–S3'te ≤ 30 sn | Zamanlayıcı | Rümeysa |
 
@@ -87,4 +87,20 @@ backend/.venv/Scripts/python.exe data/sunucu_provasi.py | Set-Content -Encoding 
 - **Rota güncellemesi.** Aynı başlangıç planının bağımsız kopyalarında A1 güzergâhındaki 10 farklı sokak parçası tek tek kapatıldı. Her denemede sürüm 1'den 2'ye çıktı, duraklar korundu ve yeni yol çizgisi kapalı parçadan geçmedi. FastAPI TestClient ile kapanma isteğinin başlangıcından güncel rotanın alınmasına kadar geçen süre [10 denemede](../data/sunucu-prova.csv) ortalama 2,310 saniye, en fazla 2,897 saniyeydi. Telefon bağlantısı, sürüm sorgulama aralığı ve çizim süresi bu ölçüme dahil değildir.
 - **Yeniden gönderim.** Bir veritabanında 20 ihtiyaç, diğerinde 18 ihtiyaç, 1 yol kapanması ve 1 teslimat kaydı işlendi. İlk işlem süreci sonlandıktan sonra yeni bir süreç aynı dosyaları açıp kayıtları aynı kimliklerle ters sırada gönderdi. İki grupta da 20 ilk istek `201 islendi`, 20 tekrar `200 zaten_islendi` döndürdü. Her grupta 20 benzersiz satır kaldı. Karma gruptaki teslimat sayısı bir olarak kaldı.
 
-T3 ve T4 telefon ölçümleri bekleniyor. Bu prova cihazdaki kayıt kuyruğunu ve gerçek çevrimdışı gönderimi sınamaz.
+Bu prova cihazdaki kayıt kuyruğunu ve gerçek çevrimdışı gönderimi sınamaz.
+
+## T4 sonucu · telefon · 28 Aralık 2026
+
+**T4 geçti.** Samsung Galaxy A24 (Android 16), uygulama debug sürümü, sunucu aynı bilgisayarda (USB ile `adb reverse`), S1.
+
+1. Telefon uçak moduna alındı, saha ekranından N01–N04'e beşer kez, toplam **20 ihtiyaç kaydı** girildi. Üst çubuk "20 kayıt gönderilmeyi bekliyor" gösterdi, sunucuda 0 kayıt vardı.
+2. Uçak modu kapatılınca **4 sn** içinde 20 kaydın hepsi sunucuya ulaştı, üst çubuk "Bekleyen kayıt yok" oldu.
+3. `mobile/araclar/t4_say.py`: telefonda 20 benzersiz kimlik, sunucuda 20, **eksik 0, tekrar 0**.
+4. Sunucu kapatılıp aynı veritabanıyla açıldı, aynı 20 kayıt yeniden gönderildi: 20'si de `200 zaten_islendi`, sunucudaki kayıt sayısı 20 kaldı.
+5. Her noktada son girilen değer geçerli (N01 212, N02 219, N03 226, N04 233 kişi).
+
+Kayıtlar arayüzden `adb` dokunuşlarıyla girildi; uçak modu `cmd connectivity airplane-mode` ile açılıp kapatıldı.
+
+![Uçak modunda 20 kayıt bekliyor](ekran-goruntuleri/t4-telefon-bekliyor.jpg)
+
+T3 ön denemesinde yeni rota telefonda 4,1 saniyede göründü. [#70](https://github.com/elifsara/yardimrota/issues/70) için S1'de iki telefonla 10 geçerli ölçüm yapılacak. Yalnızca aktif rotayı değiştiren kapanmalar sayılacak. Ortalama ve en uzun süre raporlanacak.

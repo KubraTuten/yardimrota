@@ -1,5 +1,7 @@
 package com.yardimrota.app.ui.sofor
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -20,7 +22,7 @@ import com.yardimrota.app.ui.ortak.geo
 import com.yardimrota.app.ui.ortak.haritaKur
 import com.yardimrota.app.ui.ortak.kapaliYolIsareti
 import com.yardimrota.app.ui.ortak.numaraliIsaret
-import com.yardimrota.app.ui.ortak.oncelikRengi
+import com.yardimrota.app.ui.tema.oncelikRengi
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
@@ -51,7 +53,8 @@ fun RotaHaritasi(
         harita.onResume()
         onDispose { harita.onPause(); harita.onDetach() }
     }
-    AndroidView(factory = { harita }, modifier = modifier.clipToBounds(), update = { m ->
+    val aciklama = stringResource(R.string.sofor_harita_aciklama, rota?.duraklar?.size ?: 0, kapaliYerler.size)
+    AndroidView(factory = { harita }, modifier = modifier.clipToBounds().semantics { contentDescription = aciklama }, update = { m ->
         m.overlays.clear()
         m.overlays += atif
         if (rota != null && depo != null) {
