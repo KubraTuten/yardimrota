@@ -1,6 +1,6 @@
 # 08 · Geliştirme önerileri
 
-> **Öneri, karar değil.** Ekip geri bildirimlerinden çıkan düzeltme ve eklemeler. Hiçbiri henüz koda geçmedi. Kabul edilenler toplantı notlarına karar olarak yazılır ve ilgili dokümanlar güncellenir.
+> **Öneri, karar değil.** Ekip geri bildirimlerinden çıkan düzeltme ve eklemeler. Bir kısmı PR olarak hazırlandı (bölüm 7'deki "Durum" sütunu); birleştirilmeden önce ekip onayı beklenir. Kabul edilenler toplantı notlarına karar olarak yazılır ve ilgili dokümanlar güncellenir.
 
 ## 1. Görülen sorunlar
 
@@ -78,25 +78,71 @@ Herkese açık ekran girişsiz açılır; şoförler ve saha görevlileri hesap 
 - **İnternetsiz giriş:** Giriş bir kez internet varken yapılır, telefon oturumu saklar. Telsiz mesajlarını imzalayan anahtar bu hesaba bağlanır.
 - **Kişisel veri:** Plaka ve telefon kişisel veri sayılabilir (KVKK). Yalnızca gerekenler saklanır, bağlantı şifreli olur (şu an HTTP). Gösterimde temsili hesaplar kullanılır.
 
-## 7. Kampta yetişecekler
+## 7. Saha deneyimine dayanan değerlendirme (Nazar, 28 Aralık)
 
-| Öneri | Kampta | Not |
-|---|---|---|
-| İhtiyaç bildirimi de yeniden planlatsın | Evet | Var olan yeniden planlamanın üzerine kurulur |
-| Harita ve sokak ağını telefona indirme | Evet | |
-| Telefonda internetsiz rota hesaplama | Evet | Sunucudaki yöntem Kotlin'e aktarılır |
-| Kısa, imzalı mesaj biçimi | Evet | API sözleşmesine eklenir |
-| Telsiz kanalı benzetimi (gecikmeli, kayıplı) | Evet | Donanım gerektirmez |
-| Gerçek LoRa modülüyle deneme | Modül alınırsa | Tanesi birkaç yüz TL, en az 2 gerekir |
-| Herkese açık ekran | Evet | Temsili noktalarla |
-| Giriş ve hesaplar | Büyük olasılıkla basit hâli | Koordinatör onayı ve şifreli bağlantıyla |
-| Çok seferli araçlar, zaman sınırları | Belki | Planlama yönteminde büyük değişiklik |
-| Çok şehirli iki katmanlı plan, ara depo | Tasarım ve rapor olarak | Kodlaması büyük olasılıkla yetişmez |
-| Yapay zekâyla tahmini öncelik | Tasarım ve rapor olarak | Temsili sarsıntı haritasıyla |
+Nazar'ın değerlendirme raporu, projenin sahadaki gerçekle bağındaki eksikleri gösteriyor. Rapordaki kişisel tanıklık burada yer almıyor; sunumda kullanılması kişinin onayına bağlıdır.
+
+**Zaten yapılmış ya da PR'da olanlar:**
+
+| Rapordaki eksik | Durum |
+|---|---|
+| Vatandaşa yönlendirme yok | #106: girişsiz ekran; en yakın hastane, karakol, toplanma alanı, dağıtım noktası ve şehir çıkışı |
+| İnternetsiz kullanım yarım | #101, #104: rota telefonda saklanıyor ve internetsiz yenileniyor; sokak ağı telefonda |
+| Talep tek kamyona sığmıyorsa bölünmeli | Var (`planlama/rota.py`) |
+| Kıtlık senaryosu ayrı ölçülmeli, kritik noktalar %100 | Var: G3 hedefi ve T1; S2'de kritik talep %100 karşılanıyor |
+| Plan motoru yok, sözleşme 24 Ocak'ta dondurulacak | Motor çalışıyor (T1, T2 geçti); sözleşme donduruldu (#83) |
+
+**Yeni öneriler:**
+
+1. **Aciliyet ölçütü.** Görevli önceliği seçmek yerine gördüğünü girer, önceliği sistem hesaplar. Sorular:
+   - kaç kişi var;
+   - içme suyu kaç saat yeter;
+   - ilaca bağımlı ya da yaralı var mı;
+   - bebek, yaşlı, engelli sayısı;
+   - barınak ve hava durumu;
+   - son yardım ne zaman geldi.
+
+   Eşikler örnektir, bir uzmanla belirlenmelidir. Hiç bildirim gelmeyen nokta "sorunsuz" değil "kontrol edilecek" sayılır.
+   - Alanlar: form (Meryem), öncelik hesabı (Rümeysa), sözleşme (Kübra), senaryolar (Rua).
+2. **"Burası güvenli değil" bildirimi.** Şoför ya da saha görevlisi noktayı güvensiz bildirir; araçlar oraya gönderilmez, kalan rotalar yeniden hesaplanır.
+   - Yol kapanmasıyla aynı akış. Telsiz mesajına yeni bir tür (`G`) olarak eklenir.
+3. **Çadır.** Malzeme listesine ağırlığıyla eklenir. Barınma, deneyimde en çok eksik kalan ihtiyaçtı.
+4. **İnternetsiz harita karoları.** Rota telefonda hesaplanıyor, ama arka plandaki harita resmi internet yokken gelmeyebilir. Şehrin karoları internet varken telefona indirilir.
+5. **Trafik.** Sahadan "yol yoğun" bildirimi gelince o sokağın süresi artırılır. Kapalı yol altyapısına oturur.
+6. **Hedeflerin dürüst sunumu.** Karşılama oranı tam %90 çıktı, yani sınırda. Raporda bu açıkça yazılır. %20 hız hedefinin karşılaştırıldığı basit planın zayıf bir rakip olduğu da sınır olarak belirtilir.
+7. **Sonraki sürüm:**
+   - ekmek gibi taze gıda için günlük kalem;
+   - hane başı teslim kaydı (kişisel veri koruması gerekir);
+   - konteyner kurulumu (kapsam dışı olarak belirtilir).
+
+**Benzer sistemler:** Raporda AYDES, Afet Haritası, Sahana Eden ve bir OpenRouteService/VROOM örneği karşılaştırılıyor. Jüriye sunulmadan önce kaynakları kontrol edilmeli. Önerilen ayrım cümlesi: "Büyük sistemler kaydı ve koordinasyonu yönetiyor; biz kıt malzemenin hangi noktaya, ne kadar ve hangi sırayla gideceğine odaklanıyoruz."
+
+## 8. Kampta yetişecekler
+
+| Öneri | Kampta | Not | Durum |
+|---|---|---|---|
+| İhtiyaç bildirimi de yeniden planlatsın | Evet | Var olan yeniden planlamanın üzerine kurulur | PR #99 |
+| Harita ve sokak ağını telefona indirme | Evet | | Sokak ağı #100, #101; harita karoları yok |
+| Telefonda internetsiz rota hesaplama | Evet | Sunucudaki yöntem Kotlin'e aktarılır | PR #101 |
+| Kısa, imzalı mesaj biçimi | Evet | API sözleşmesine eklenir | PR #102, #103 |
+| Telsiz kanalı benzetimi (gecikmeli, kayıplı) | Evet | Donanım gerektirmez | PR #102, #104; iki cihazla denendi, 2,8 sn |
+| Gerçek LoRa modülüyle deneme | Atölyede varsa | Satın alınmayacak | |
+| Herkese açık ekran | Evet | Temsili noktalarla | PR #105, #106 |
+| Aciliyet soruları, hesaplanan öncelik | Evet | Bölüm 7 | |
+| Güvenli değil bildirimi | Evet | Yol kapanmasıyla aynı akış | |
+| Çadır | Evet | | |
+| İnternetsiz harita karoları | Evet | | |
+| Trafik ("yol yoğun") | Zaman kalırsa | | |
+| Giriş ve hesaplar | Büyük olasılıkla basit hâli | Koordinatör onayı ve şifreli bağlantıyla | |
+| Çok seferli araçlar, zaman sınırları | Belki | Planlama yönteminde büyük değişiklik | |
+| Çok şehirli iki katmanlı plan, ara depo | Tasarım ve rapor olarak | Kodlaması büyük olasılıkla yetişmez | |
+| Yapay zekâyla tahmini öncelik | Tasarım ve rapor olarak | Temsili sarsıntı haritasıyla | |
 
 **Ekibin karar vermesi gerekenler:**
 
 - [ ] Hangi öneriler kampa alınsın?
-- [ ] LoRa modülü alınsın mı, yoksa yalnızca benzetim mi yapılsın?
+- [x] LoRa modülü satın alınmayacak; atölyede varsa denenecek, yoksa benzetim
 - [ ] Herkese açık ekran ve giriş için yeni testler eklensin mi?
 - [ ] Bu değişikliklerden sonra video ve afiş yeniden hazırlansın mı?
+- [ ] Aciliyet eşikleri için kime danışılacak?
+- [ ] Saha tanıklığı sunumda kullanılacak mı? (Kişinin kararı)
