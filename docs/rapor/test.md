@@ -51,7 +51,7 @@ S3'te önceden kapatılan yollarla plan üretmek, sürüş sırasında gelen yen
 
 | Test | Uygulama ve kanıt | Kabul ölçütü | Sonuç |
 |---|---|---|---|
-| T3 | S3'te aktif rotadaki açık bir yolu saha telefonundan kapat. [Ölçüm aracıyla](../../mobile/araclar/t3_olc.py) bildirim ve şoför ekranındaki yeni rota zamanlarını kaydet. | Fark ≤ 10 sn | Bekliyor |
+| T3 | S1'de aktif rotadaki açık bir yolu saha telefonundan kapat. [Ölçüm aracıyla](../../mobile/araclar/t3_olc.py) bildirim ve şoför ekranındaki yeni rota zamanlarını kaydet. | Fark ≤ 10 sn | Bekliyor |
 | T4 | Uçak modunda 20 farklı kayıt oluştur. Bağlantı dönünce cihaz kayıt kimliklerini sunucudakilerle eşleştir. Eksik ve yinelenen kayıtları ayrı say. | 20 benzersiz kayıt, 0 eksik, 0 tekrar | **Geçti** (28.12, telefon): 20/20 kayıt 4 sn'de ulaştı, 0 eksik, 0 tekrar; sunucu yeniden açılınca tekrar gönderilen 20 kaydın hepsi `zaten_islendi` |
 
 Her denemede tarih, cihaz modeli, Android sürümü, uygulama ve sunucu sürümleri, ağ koşulları ve ölçüm dosyası kaydedilecek.
