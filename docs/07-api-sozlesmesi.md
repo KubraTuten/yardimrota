@@ -18,6 +18,7 @@
 | GET | `/planlar/{plan_id}` | Hepsi | Plan + metrikler |
 | GET | `/planlar/{plan_id}/araclar/{arac_id}/rota` | Mobil (şoför) | Aracın durak listesi |
 | POST | `/teslimatlar` | Mobil (şoför) | Teslim onayı |
+| POST | `/nokta-guvenligi` | Mobil (saha, şoför) | Nokta güvensiz ya da yeniden güvenli; aktif planda durak çıkar ya da geri gelir. Bkz. [nokta güvenliği](#nokta-güvenliği) |
 
 ## Örnekler
 
@@ -120,6 +121,20 @@ Hata yanıtı: `{ "hata": "nokta_bulunamadi", "mesaj": "N99 senaryoda yok" }` (H
 | `sokak_agi_disinda` | 400 | `POST /senaryolar`: bir depo veya nokta sokak ağına 1 km'den uzak, ya da kapalı sokak konumunda sokak yok |
 | `kayit_kimligi_cakisti` | 400 | Aynı `cihaz_kayit_id` başka türde bir kayıtta kullanılmış |
 | `gecersiz_istek` | 422 | Eksik alan, yanlış tür veya negatif miktar |
+
+## Nokta güvenliği
+
+`POST /nokta-guvenligi`
+```json
+{ "cihaz_kayit_id": "…", "senaryo_id": "s1", "nokta_id": "N04", "guvenli": false, "zaman": "2027-02-01T10:15:00+03:00" }
+```
+
+- `guvenli: false`: Nokta güvensiz, oraya araç gönderilmez. Aktif planda noktaya yük taşıyan aracın kalan rotasından durak çıkar, kalan duraklar yeniden sıralanır, `surum` artar. Yük araçta kalır ve plandaki `guvensiz_duraklar` altında tutulur: `{ "N04": { "arac_id": "A1", "yuk": {…} } }`. Talep `karsilanmayan` listesinde görünür.
+- `guvenli: true`: Bekleyen yük aynı araca geri eklenir, kalan duraklar yeniden sıralanır.
+- Teslim edilmiş durak değişmez. Yeni üretilen plan güvensiz noktaya araç göndermez.
+- Güvensiz noktalar senaryonun `guvensiz_noktalar` listesinde durur (`GET /senaryolar/{id}`).
+- Noktanın daha yeni bir güvenlik bildirimi varsa eski kayıt saklanır ama durumu değiştirmez. Durum zaten bildirilen gibiyse de bir şey değişmez.
+- Yanıt (201): `{ "cihaz_kayit_id": "…", "durum": "islendi", "etkilenen_araclar": ["A1"] }`. Bilinmeyen nokta: 404 `nokta_bulunamadi`.
 
 ## Mobil kayıtların yanıt kuralları (POST /ihtiyaclar, /yol-kapanmalari, /teslimatlar)
 

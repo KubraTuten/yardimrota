@@ -45,6 +45,7 @@ class Senaryo(BaseModel):
     kapali_yollar: list[tuple[str, str]] = []  # yalnızca kus_ucusu: [nokta_a, nokta_b] çiftleri
     kapali_sokaklar: list[Konum] = []  # yalnızca sokak: kapanan yerlerin konumları
     varsayimlar: dict[str, float] = {}
+    guvensiz_noktalar: list[str] = []  # güvensiz bildirilen noktalar (#109); araç gönderilmez
 
     @model_validator(mode="after")
     def kimlikler_tutarli(self) -> "Senaryo":
@@ -61,6 +62,10 @@ class Senaryo(BaseModel):
             raise ValueError("Sokak ağında kapalı yol nokta çiftiyle değil, kapali_sokaklar ile konumla verilir")
         if self.yol_agi == "kus_ucusu" and self.kapali_sokaklar:
             raise ValueError("kapali_sokaklar yalnızca yol_agi \"sokak\" olan senaryoda kullanılır")
+        nokta_idleri = {n.id for n in self.ihtiyac_noktalari}
+        for n in self.guvensiz_noktalar:
+            if n not in nokta_idleri:
+                raise ValueError(f"Güvensiz noktada bilinmeyen kimlik: {n}")
         for x, y in self.kapali_yollar:
             if x not in tum_idler or y not in tum_idler:
                 raise ValueError(f"Kapalı yolda bilinmeyen kimlik: {x}-{y}")
@@ -104,6 +109,13 @@ class YolKapanmasi(SahaKaydi):
         if (self.konum is None) == (self.a is None or self.b is None):
             raise ValueError("Ya konum ya da a ve b verilmeli")
         return self
+
+
+class NoktaGuvenligi(SahaKaydi):
+    """Nokta güvensiz (`guvenli` false) ya da yeniden güvenli bildirildi (#109)."""
+    senaryo_id: str
+    nokta_id: str
+    guvenli: bool
 
 
 class TeslimatKaydi(SahaKaydi):
