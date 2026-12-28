@@ -1,6 +1,6 @@
 # YardımRota · Afet sonrası yardım dağıtım planlaması
 
-**Proje raporu taslağı · 27 Aralık 2026**
+**Proje raporu taslağı · 28 Aralık 2026**
 
 Rapor editörü Rua Melhem · İç teslim hedefi 21 Şubat 2027
 
@@ -10,7 +10,13 @@ Beş sayfalık özet taslağı [Word](YardimRota-taslak.docx) veya [PDF](YardimR
 
 YardımRota, saha ekiplerinin bildirdiği ihtiyaçları depo stokları ve araç kapasiteleriyle eşleştirir. Koordinatör dağıtım planını oluşturur, şoför durakları takip eder ve teslimatı onaylar. Bir yol kapandığında sistem etkilenen rotayı yeniden hesaplar.
 
-Üç temsili senaryoda optimize plan, toplam talebin ortalama %90'ını karşıladı. Stok kıtlığında iki yöntem de toplam talebin %70'ini karşıladı. Optimize plan bu stoğu dağıtırken kritik talebin tamamını karşılayabildi. Temel senaryoda ve yol kapanması senaryosunda kritik noktalar daha erken teslimat aldı. Tüm noktaların ortalama teslim süresi ise sırasıyla 1,9 ve 1,6 dakika uzadı.
+Sokak ağıyla yapılan [T1 ve T2 ölçümlerinde](test.md) optimize plan, üç senaryonun ortalamasında talebin %90'ını karşıladı. Stok kıtlığında iki yöntem de toplam talebin %70'ini karşılarken kritik talebin karşılanma oranı basit planda %46,4, optimize planda %100 oldu.
+
+Kritik noktalara ortalama teslim süresi temel senaryoda (S1) %62,6, yol kapanmasında (S3) %61,1 kısaldı. Tüm noktalar birlikte değerlendirildiğinde ortalama süre S1'de 1,7 dakika, S3'te 2,3 dakika uzadı.
+
+## Senaryolar
+
+Üç senaryoda da 3 depo, 5 araç ve 20 noktada 2.000 kişi var. S1'de stok her malzeme için talebin %115'i, S2'de %70'idir. S3'te S1'in stokları korunur ve dört sokak parçası kapanır. [K9 kararıyla](../toplanti-notlari.md) sokak ağına geçerken araçların yola erişimini iyileştirmek için üç depo ile N13 ve N18 noktalarının temsili konumları değiştirildi. Üç [senaryo dosyasında](../../data/README.md) da aynı güncel konumlar kullanıldı.
 
 ## Bölümler ve sorumlular
 
@@ -30,7 +36,7 @@ YardımRota, saha ekiplerinin bildirdiği ihtiyaçları depo stokları ve araç 
 
 Ölçümlerde önceliklendirme, sınırlı stoğun kritik noktalara ulaşan payını artırdı. Bu kazanımın diğer teslimatlara etkisini değerlendirmek için kritik noktaların ve tüm noktaların sürelerini birlikte raporluyoruz.
 
-Koordinatlar temsilidir. Mesafeler kuş uçuşu uzaklıktan sabit bir katsayıyla hesaplanır. Gerçek trafik, değişken yol koşulları ve saha personelinin işlem süreleri bu deneyin kapsamı dışındadır. Mobil bildirim gecikmesi ve çevrimdışı kayıt bütünlüğü için telefon ölçümleri bekleniyor.
+Mesafeler [OpenStreetMap](https://www.openstreetmap.org/copyright) sokak ağı üzerinden hesaplanır. Konumlar temsilidir. Model canlı trafik ve değişen yol koşullarını hesaba katmaz. Her kapanma bildirimi yalnızca iki kavşak arasındaki bir sokak parçasını kapsar. Birden fazla sokağı etkileyen bir olay için ayrı bildirimler gerekir. T3 ve T4 telefon ölçümleri tamamlandığında bu bölüme mobil gecikme ve çevrimdışı kayıt sonuçları eklenecek.
 
 ## Teslim öncesi kontrol
 

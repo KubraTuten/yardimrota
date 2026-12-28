@@ -34,6 +34,8 @@ Karar K9 ile S1–S3 gerçek sokak ağına geçti: mesafeler OpenStreetMap sokak
 
 Her değer 10 tekrarın ortalamasıdır; 10 tekrar her senaryoda birebir aynı çıktı. Çözüm süresine sokak mesafelerinin hesabı dahildir (T5 sınırı 30 sn). [60 ölçümün ham verisi](../data/t1-t2-sokak.csv), betik aynı: `data/t1_t2.py`.
 
+![Sokak ağında talep karşılama ve kritik teslim süreleri](../data/t1-t2.png)
+
 ## İlk ölçüm: kuş uçuşu × 1,3 · 27 Aralık 2026
 
 K9'dan önceki mesafe hesabıyla, eski konumlarla. Karşılaştırma için saklanır.
@@ -47,7 +49,7 @@ K9'dan önceki mesafe hesabıyla, eski konumlarla. Karşılaştırma için sakla
 | S1 | 39,5 | 11,7 | 70,4 |
 | S3 | 38,2 | 16,8 | 56,0 |
 
-![Talep karşılama ve kritik teslim süreleri](../data/t1-t2.png)
+![İlk ölçümde talep karşılama ve kritik teslim süreleri](../data/t1-t2-ilk.png)
 
 ### Tüm noktalar için sonuçlar
 
