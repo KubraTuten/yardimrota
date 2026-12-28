@@ -136,7 +136,8 @@ def rota_getir(plan_id: str, arac_id: str) -> dict:
 
 @app.post("/ihtiyaclar", status_code=201)
 def ihtiyac_bildir(kayit: IhtiyacKaydi) -> JSONResponse:
-    """Noktanın ihtiyacını günceller. Mevcut planı değiştirmez, sonraki plana yansır.
+    """Noktanın ihtiyacını günceller. Öncelik değiştiyse aktif planda bu noktaya yük taşıyan araçların
+    kalan durakları yeniden sıralanır; kişi ve talep değişikliği sonraki plana yansır.
 
     Noktanın daha yeni bir bildirimi varsa kayıt saklanır ama ihtiyacı değiştirmez.
     """
@@ -146,10 +147,19 @@ def ihtiyac_bildir(kayit: IhtiyacKaydi) -> JSONResponse:
         if nokta is None:
             raise ApiHatasi(404, "nokta_bulunamadi", f"{kayit.nokta_id} senaryoda yok")
         _malzeme_kontrol(senaryo, kayit.talep)
-        if depo.ihtiyac_guncel_mi(db, senaryo.id, nokta.id, kayit.zaman.timestamp()):
-            nokta.kisi, nokta.oncelik, nokta.talep = kayit.kisi, kayit.oncelik, kayit.talep
-            depo.senaryo_yaz(db, senaryo)
-        return {}
+        if not depo.ihtiyac_guncel_mi(db, senaryo.id, nokta.id, kayit.zaman.timestamp()):
+            return {"etkilenen_araclar": []}
+        oncelik_degisti = nokta.oncelik != kayit.oncelik
+        nokta.kisi, nokta.oncelik, nokta.talep = kayit.kisi, kayit.oncelik, kayit.talep
+        depo.senaryo_yaz(db, senaryo)
+        plan = depo.aktif_plan(db, senaryo.id)
+        if plan is None or not oncelik_degisti:
+            return {"etkilenen_araclar": []}
+        degisen = planlama.yeniden_sirala(senaryo, plan, nokta.id, depo.teslim_edilenler(db, plan["plan_id"]))
+        if degisen:
+            plan["surum"] += 1
+            depo.plan_guncelle(db, plan)
+        return {"etkilenen_araclar": degisen}
     return _tek_kez(kayit, "ihtiyac", isle)
 
 
