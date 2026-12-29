@@ -94,7 +94,7 @@ Yol kapanmasından yeni rotanın şoför ekranına gelmesine geçen süre emüla
 
 *%90 ve %20 eşikleri başta tahmindi, ilk testlerden sonra güncelleneceği yazılmıştı.* *T2 ölçütü 27.12.2026'da değiştirildi (karar K6, [toplantı notları](docs/toplanti-notlari.md)). Önceki ölçüt bütün noktaların ortalama teslim süresiydi; ilk ölçümlerde bu kazanç %2–11 oldu ve hedef tutmadı. Bu sonuç raporda da gösterilir.*
 
-## Ekip
+## Ekip: Yankı
 
 | Kişi | GitHub | Rol |
 |---|---|---|
@@ -113,14 +113,14 @@ Kimin hangi hafta ne yapacağı → **[docs/02-roller-ve-gorevler.md](docs/02-ro
 |---|---|
 | [01 Proje kartı](docs/01-proje-karti.md) | Problem, hedef kullanıcı, hedef, kapsam |
 | [02 Roller ve görevler](docs/02-roller-ve-gorevler.md) | Kişi bazında sorumluluklar, gerekli beceriler, haftalık görevler |
-| [03 İş paketleri ve Gantt](docs/03-is-paketleri-ve-gantt.md) | İP-1…İP-6, bağımlılıklar, 8 haftalık takvim |
+| [03 İş paketleri ve Gantt](docs/03-is-paketleri-ve-gantt.md) | İP-1…İP-6, bağımlılıklar, güncel takvim ve ilk plan |
 | [04 Risk kaydı](docs/04-risk-kaydi.md) | 6 risk, olasılık × etki, önlemler |
 | [05 Teknik tasarım](docs/05-teknik-tasarim.md) | 3 alternatif, karar tablosu, blok şema, veri modeli |
 | [06 Test planı](docs/06-test-plani.md) | Test senaryoları ve kabul sınırları |
 | [07 API sözleşmesi](docs/07-api-sozlesmesi.md) | Mobil uygulama ile sunucu arasındaki uç noktalar |
 | [08 Geliştirme önerileri](docs/08-gelistirme-onerileri.md) | Ekip geri bildirimlerinden çıkan öneriler (karar bekliyor) |
 | [Toplantı notları](docs/toplanti-notlari.md) | Gündem, haftalık notlar, karar kaydı |
-| [Sunum](docs/sunum/) | Gösterim arayüzü (bilgisayar ve telefon), yedek PDF, sunum hazırlığı |
+| [Sunum](docs/sunum/) | Gösterim arayüzü (bilgisayar ve telefon), A3 afiş, yedek PDF, sunum hazırlığı |
 | [Rapor taslakları](docs/rapor/) | Algoritma (Rümeysa), sunucu (Kübra), mobil veri katmanı (Elif) |
 | [Senaryo veri biçimi](data/README.md) | Senaryo JSON şeması ve küçük örnek |
 
