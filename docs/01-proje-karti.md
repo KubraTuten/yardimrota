@@ -2,12 +2,12 @@
 
 | Alan | Cevap |
 |---|---|
-| Takım adı | *(belirlenecek)* |
+| Takım adı | **Yankı** (K10) |
 | Proje adı | YardımRota: afet sonrası yardım dağıtım planlama sistemi |
 | Kaynak öneri | Oturum 6, Proje 23: *Afet sonrası lojistik planlama* |
 | Çözülecek problem | Afetten sonra yardım malzemesinin ihtiyaç noktalarına önceliğe göre ve hızlı dağıtılamaması |
 | Hedef kullanıcı | Dağıtımı koordine eden ekip, saha görevlileri, yardım aracı şoförleri |
-| Hedef yarışma / kategori | *(belirlenecek; resmî şartnameden doğrulanacak)* |
+| Hedef yarışma / kategori | TEKNOFEST [İnsanlık Yararına Teknoloji Yarışması](https://teknofest.org/tr/yarismalar/insanlik-yararina-teknoloji-yarismasi/), **Afet Yönetimi** kategorisi, üniversite ve üzeri (K10). *2027 şartnamesi yayımlanınca kategori, takım sınırı ve tarihler oradan doğrulanacak.* |
 | Öngörülen çıktı | Planlama motoru + Android uygulaması + test raporu + gösterim videosu |
 
 ## Problem cümlesi
@@ -52,4 +52,4 @@ Afetten sonra bir ilçedeki **saha koordinatörleri**, sınırlı araç ve stokl
 | 3 | Dahil | İnternet yokken kayıt tutma ve sonradan senkronizasyon |
 | 4 | Dahil | 3 temsili senaryo, test tablosu, rapor, video |
 | 5 | Kapsam dışı | Gerçek saha kullanımı, gerçek araç takibi, kullanıcı yetkilendirmesinin tam güvenlik denetimi |
-| 6 | Kısıt ve varsayım | Ücretsiz araçlar (OpenStreetMap, OR-Tools); 5 kişi, 8 hafta; mesafeler OpenStreetMap sokak ağından hesaplanır (K9; ilk ölçümde kuş uçuşu × yol katsayısı) |
+| 6 | Kısıt ve varsayım | Ücretsiz araçlar (OpenStreetMap, OR-Tools); 6 kişi, son teslim 30 Aralık 2026 (ilk plan 8 hafta); mesafeler OpenStreetMap sokak ağından hesaplanır (K9; ilk ölçümde kuş uçuşu × yol katsayısı) |

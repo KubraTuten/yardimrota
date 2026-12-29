@@ -7,6 +7,7 @@
 | [YardimRota-bilgisayar.html](YardimRota-bilgisayar.html) | Sunumda açılacak dosya. Chrome'da çift tıklayınca açılır, internet gerekmez |
 | [YardimRota-telefon.html](YardimRota-telefon.html) | Telefonda göstermek için (Dosyalar → Birlikte aç → Chrome). Bilgisayarda açmayın, aşağıya bakın |
 | [YardimRota-yedek-sunum.pdf](YardimRota-yedek-sunum.pdf) | Bilgisayar açılmazsa: aynı 22 ekran sırayla |
+| [YardimRota-afis-A3.pdf](YardimRota-afis-A3.pdf) | Stant afişi, A3 dikey. Renkli bastırın |
 | [sunum-hazirligi.pdf](sunum-hazirligi.pdf) | Akış ve süreler, 60 saniyelik savunma, sorular ve cevaplar, sabah kontrol listesi |
 
 Bütün sunum sağ ok tuşuyla ilerler: hikâye (10 ekran), kapanış, Proje (7 ekran), Nasıl? (3 ekran). Sol ok geri alır.
@@ -20,9 +21,9 @@ Ekrandaki sayılar ölçüm kayıtlarıyla tutuyor ([test raporu](../rapor/test.
 **Sunumdan önce:**
 
 1. **Doğru dosya.** İndirilenlerde eski bir `YardimRota-bilgisayar.html` (29 Aralık 11:05) var. Sunumda bu klasördeki dosya açılmalı; eski kopya silinsin.
-2. **Telefon ekranları uygulamayla aynı değil.** Hikâyedeki üç telefon (1. ve 6. adım) anlatım için çizilmiş. Uygulamada olmayanlar: "120 m sonra sola dön" yön tarifi, "Varınca teslim et" ve "Teslim ettim" düğmeleri, "Yardım arıyorum", kişi sayısına göre dolan miktarlar. Çizimdeki açılış ekranı eski rol seçimi; uygulama artık haritayla açılıyor ([#139](https://github.com/elifsara/yardimrota/pull/139)). Çizimde öncelik elle seçiliyor (Kritik / Yüksek / Normal), uygulamada ise görevlinin cevaplarından hesaplanıyor (#110). Öneri: ekranlara küçük bir "anlatım için çizildi" notu, ve gerçek Android uygulaması telefonda hazır dursun.
-3. **Sonuç başlığı.** "28 dakika erken ulaştı" yazıyor, ekrandaki sayılar 44 ve 17 (fark 27,6). "Yaklaşık 28 dakika" daha açık olur.
-4. **Telefon dosyası bilgisayarda açılırsa** "Merkez" bölümü dosyada olmayan tam sürümü istiyor ve hata veriyor (`YUKLE`, dokunmatik olmayan ekranda `merkez`). Telefonda sorun yok. Bilgisayarda hep bilgisayar dosyası açılmalı.
+2. **Telefon ekranları uygulamayla aynı değil.** *Düzeltildi (Meryem, 29 Aralık): ekranların altında "Bu ekranlar anlatım için çizildi" yazıyor, öncelik de artık elle seçilmiyor, #110'daki kuralın kısa hâliyle cevaplardan hesaplanıyor.* İlk inceleme: hikâyedeki üç telefon (1. ve 6. adım) anlatım için çizilmiş. Uygulamada olmayanlar: "120 m sonra sola dön" yön tarifi, "Varınca teslim et" ve "Teslim ettim" düğmeleri, "Yardım arıyorum", kişi sayısına göre dolan miktarlar. Çizimdeki açılış ekranı eski rol seçimi; uygulama artık haritayla açılıyor ([#139](https://github.com/elifsara/yardimrota/pull/139)). Çizimde öncelik elle seçiliyor (Kritik / Yüksek / Normal), uygulamada ise görevlinin cevaplarından hesaplanıyor (#110). Öneri: ekranlara küçük bir "anlatım için çizildi" notu, ve gerçek Android uygulaması telefonda hazır dursun.
+3. **Sonuç başlığı.** *Düzeltildi: "yaklaşık 28 dakika".* İlk inceleme: "28 dakika erken ulaştı" yazıyor, ekrandaki sayılar 44 ve 17 (fark 27,6). "Yaklaşık 28 dakika" daha açık olur.
+4. **Telefon dosyası bilgisayarda açılırsa.** *Düzeltildi: Merkez bölümü artık hafif sürümle açılıyor.* İlk inceleme: "Merkez" bölümü dosyada olmayan tam sürümü istiyor ve hata veriyor (`YUKLE`, dokunmatik olmayan ekranda `merkez`). Telefonda sorun yok. Bilgisayarda hep bilgisayar dosyası açılmalı.
 5. **"Sen ne yaptın?"** cevabı Meryem'in ağzından. Sunan kişi kendi cevabını hazırlasın.
 
-**Sorulabilir:** Ali kapalı yoldan sapıyor ama 7 numaraya yine 20. dakikada varıyor. "Sapınca süre neden değişmedi?" sorusuna cevap hazır olsun.
+**Sorulabilir:** Ali kapalı yoldan sapıyor ama 7 numaraya yine 20. dakikada varıyor. "Sapınca süre neden değişmedi?" Cevap: kapalı sokağın yanından dolaşınca yol 3,96 km'den 4,05 km'ye çıkıyor, 88 metre uzuyor. Varış 19,8. dakikadan 20,0. dakikaya kayıyor (12 saniye), ekranda ikisi de 20 görünüyor. Bu sayı 7. adımda da yazıyor.

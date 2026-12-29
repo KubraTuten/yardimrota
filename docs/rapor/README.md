@@ -2,7 +2,7 @@
 
 **Proje raporu taslağı · 28 Aralık 2026**
 
-Rapor editörü Rua Melhem · İç teslim hedefi 21 Şubat 2027
+Rapor editörü Rua Melhem · Takım Yankı · Son teslim 30 Aralık 2026
 
 Beş sayfalık özet taslağı [Word](YardimRota-taslak.docx) veya [PDF](YardimRota-taslak.pdf) olarak açabilirsiniz. T3 ölçümleri ile arayüz incelemesi tamamlandığında iki dosya da güncellenecek.
 
@@ -42,7 +42,8 @@ Samsung Galaxy A24'te uçak modunda oluşturulan 20 ihtiyaç kaydının tamamı 
 
 ## Teslim öncesi kontrol
 
-- [ ] Takım adı, kategori ve teslim biçimini doğrula.
+- [x] Takım adı ve kategori (K10).
+- [ ] Teslim biçimini 2027 şartnamesinden doğrula.
 - [ ] Arayüz taslağını ve ekran açıklamalarını Meryem ile gözden geçir.
 - [ ] Algoritma bölümündeki ön denemeleri S1–S3 sonuçlarından ayrı göster.
 - [ ] T3 kanıtlarını ekleyip sunucu, mobil ve test bölümlerini karşılaştır.
