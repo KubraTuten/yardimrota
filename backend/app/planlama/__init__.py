@@ -22,7 +22,8 @@ from .rota import optimize_plan, sirala
 from . import sokak
 from .sokak import SokakHaritasi
 
-__all__ = ["SokakHaritasi", "harita_olustur", "plan_uret", "sokak_parcasi", "yeniden_planla", "yeniden_planla_sokak"]
+__all__ = ["SokakHaritasi", "harita_olustur", "plan_uret", "sokak_parcasi", "yeniden_planla", "yeniden_planla_sokak",
+           "yeniden_sirala"]
 
 
 def harita_olustur(senaryo: Senaryo) -> Harita:
@@ -105,8 +106,26 @@ def yeniden_planla_sokak(senaryo: Senaryo, plan: dict, onceki_kapali: list, yeni
     return _rotalari_guncelle(senaryo, plan, onceki, harita, teslim_edilen, basla)
 
 
-def _rotalari_guncelle(senaryo: Senaryo, plan: dict, onceki: Harita, harita: Harita,
-                       teslim_edilen: set[tuple[str, str]], basla: float) -> list[str]:
+def yeniden_sirala(senaryo: Senaryo, plan: dict, nokta_id: str, teslim_edilen: set[tuple[str, str]]) -> list[str]:
+    """`nokta_id`nin önceliği değişti (senaryoda güncel): bu noktaya yük taşıyan araçların kalan durakları
+    yeni önceliklerle yeniden sıralanır. Yükler değişmez; artan talep bir sonraki plana yansır.
+    `plan` yerinde değişir, rotası değişen araçlar döner."""
+    basla = time.perf_counter()
+    return _rotalari_guncelle(senaryo, plan, None, harita_olustur(senaryo), teslim_edilen, basla,
+                              etkilendi=lambda yukler, yol: nokta_id in yukler)
+
+
+def _rotalari_guncelle(senaryo: Senaryo, plan: dict, onceki: Harita | None, harita: Harita,
+                       teslim_edilen: set[tuple[str, str]], basla: float, etkilendi=None) -> list[str]:
+    """`etkilendi(yukler, yol)` verilmezse kalan yolunun bir bacağı `onceki` haritaya göre değişen araç etkilenir."""
+    if etkilendi is None:
+        # Doğrudan ya da dolaşırken kapanan yolu kullanan bacak uzar; eşit uzunlukta başka yol varsa
+        # yalnızca geçilecek noktalar değişir.
+        def etkilendi(yukler, yol):
+            return any(harita.km(x, y) > onceki.km(x, y) + EPS
+                       or harita.ara_noktalar(x, y) != onceki.ara_noktalar(x, y)
+                       or harita.yol_cizgisi(x, y) != onceki.yol_cizgisi(x, y)
+                       for x, y in zip(yol, yol[1:]))
     araclar = {x.id: x for x in senaryo.araclar}
     oncelik = {n.id: AGIRLIK[n.oncelik] for n in senaryo.ihtiyac_noktalari}
     rotalar, degisen = [], []
@@ -116,14 +135,10 @@ def _rotalari_guncelle(senaryo: Senaryo, plan: dict, onceki: Harita, harita: Har
         yukler = {d["nokta_id"]: d["yuk"] for d in rota["duraklar"] if (arac.id, d["nokta_id"]) not in teslim_edilen}
         yer = gecmis[-1]["nokta_id"] if gecmis else arac.depo
         yol = [yer, *yukler]
-        # Doğrudan ya da dolaşırken kapanan yolu kullanan bacak uzar; eşit uzunlukta başka yol varsa
-        # yalnızca geçilecek noktalar değişir.
-        if any(harita.km(x, y) > onceki.km(x, y) + EPS or harita.ara_noktalar(x, y) != onceki.ara_noktalar(x, y)
-               or harita.yol_cizgisi(x, y) != onceki.yol_cizgisi(x, y)
-               for x, y in zip(yol, yol[1:])):
+        if etkilendi(yukler, yol):
             sira = sirala(harita, yer, arac.hiz_kmsa, {n: oncelik[n] for n in yukler})
             yeni = rota_ciktisi(harita, arac, [(n, yukler[n]) for n in sira], gecmis)
-            if yeni != rota:  # aynı yol yeniden bildirildiyse rota zaten günceldir
+            if yeni != rota:  # aynı yol yeniden bildirildiyse ya da sıra değişmediyse rota zaten günceldir
                 degisen.append(arac.id)
                 rota = yeni
         rotalar.append(rota)
