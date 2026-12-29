@@ -10,14 +10,16 @@
 |---|---|---|---|
 | GET | `/saglik` | Hepsi | Sunucu ayakta mı |
 | POST | `/senaryolar` | Rua (test) | Senaryo JSON yükler → `{ "senaryo_id": "s1" }` |
-| GET | `/senaryolar/{senaryo_id}` | Mobil | Depolar, noktalar, araçlar (seçim listeleri için; yanıt senaryo JSON'unun aynısı) |
+| GET | `/senaryolar/{senaryo_id}` | Mobil | Depolar, noktalar, araçlar (seçim listeleri için; yanıt senaryo JSON'unun aynısı). Sokak ağlı senaryoda `kapali_sokaklar` o ana kadar kapanan yerlerdir |
+| GET | `/sokak-agi` | Mobil | İnternetsiz rota hesabı için sokak ağı; bkz. [sokak ağı](#sokak-ağı-get-sokak-agi) |
 | GET | `/senaryolar/{senaryo_id}/aktif-plan` | Mobil (şoför) | Şoförün kullanacağı güncel plan: `{ "plan_id": "p-001", "surum": 3, "arac_idleri": ["A1", "A2"] }`. Plan yoksa 404 `plan_yok` |
-| POST | `/ihtiyaclar` | Mobil (saha) | Bir noktanın güncel ihtiyacı |
+| POST | `/ihtiyaclar` | Mobil (saha) | Bir noktanın güncel ihtiyacı; öncelik değiştiyse ilgili rotalar yeniden sıralanır |
 | POST | `/yol-kapanmalari` | Mobil (saha) | Kapalı yol bildirimi (sokak ağında konumla), ilgili rotalar yeniden planlanır |
 | POST | `/planlar` | Koordinatör / test | Plan üretir: `{ "senaryo_id": "s1", "yontem": "basit" \| "optimize" }`. Son üretilen optimize plan senaryonun **aktif planı** olur |
 | GET | `/planlar/{plan_id}` | Hepsi | Plan + metrikler |
 | GET | `/planlar/{plan_id}/araclar/{arac_id}/rota` | Mobil (şoför) | Aracın durak listesi |
 | POST | `/teslimatlar` | Mobil (şoför) | Teslim onayı |
+| POST | `/nokta-guvenligi` | Mobil (saha, şoför) | Nokta güvensiz ya da yeniden güvenli; aktif planda durak çıkar ya da geri gelir. Bkz. [nokta güvenliği](#nokta-güvenliği) |
 | POST | `/yol-yogunluklari` | Mobil (saha, şoför) | Sokak yoğun ya da yoğunluk bitti; ilgili rotalar yeniden sıralanır (#121) |
 
 ## Örnekler
@@ -34,6 +36,7 @@
   "zaman": "2027-02-01T10:15:00+03:00"
 }
 ```
+Yanıt (201): `{ "cihaz_kayit_id": "…", "durum": "islendi", "etkilenen_araclar": ["A1"] }`. Noktanın önceliği değiştiyse aktif planda bu noktaya yük taşıyan araçların kalan durakları yeni önceliğe göre yeniden sıralanır ve plan sürümü artar. Yükler değişmez: kişi sayısı ve talep değişikliği bir sonraki plan üretimine yansır. Öncelik aynıysa ya da sıra değişmediyse `etkilenen_araclar` boş döner.
 
 `POST /yol-kapanmalari`
 
@@ -121,6 +124,29 @@ Hata yanıtı: `{ "hata": "nokta_bulunamadi", "mesaj": "N99 senaryoda yok" }` (H
 | `kayit_kimligi_cakisti` | 400 | Aynı `cihaz_kayit_id` başka türde bir kayıtta kullanılmış |
 | `gecersiz_istek` | 422 | Eksik alan, yanlış tür veya negatif miktar |
 
+## Nokta güvenliği
+
+`POST /nokta-guvenligi`
+```json
+{ "cihaz_kayit_id": "…", "senaryo_id": "s1", "nokta_id": "N04", "guvenli": false, "zaman": "2027-02-01T10:15:00+03:00" }
+```
+
+- `guvenli: false`: Nokta güvensiz, oraya araç gönderilmez. Aktif planda noktaya yük taşıyan **her** aracın kalan rotasından durak çıkar, kalan duraklar yeniden sıralanır, `surum` artar. Yük araçta kalır ve plandaki `guvensiz_duraklar` altında nokta ve araç başına tutulur: `{ "N04": { "A1": {…yük…}, "A3": {…yük…} } }`. Talep `karsilanmayan` listesinde görünür.
+- `guvenli: true`: Her aracın bekleyen yükü aynı araca geri eklenir, kalan duraklar yeniden sıralanır. Durak rotadan çıktıktan sonra o araç için teslimat işlendiyse (çevrimdışı şoför) durak geri eklenmez.
+- Teslim edilmiş durak değişmez. Yeni üretilen plan güvensiz noktaya araç göndermez.
+- Güvensiz noktalar senaryonun `guvensiz_noktalar` listesinde durur (`GET /senaryolar/{id}`).
+- Noktanın daha yeni bir güvenlik bildirimi varsa eski kayıt saklanır ama durumu değiştirmez. Durum zaten bildirilen gibiyse de bir şey değişmez.
+- Yanıt (201): `{ "cihaz_kayit_id": "…", "durum": "islendi", "etkilenen_araclar": ["A1"] }`. Bilinmeyen nokta: 404 `nokta_bulunamadi`.
+
+## Sokak ağı (GET /sokak-agi)
+
+Telefon internet varken ağı indirip saklar; bağlantı yokken rotayı kendi hesaplar (öneri #92, iş #95).
+
+- Gövde gzip'li JSON'dur (`Content-Encoding: gzip`, yaklaşık 600 KB; açılmış hâli birkaç MB). OkHttp bunu kendiliğinden açar.
+- Biçim: `{ "kaynak": "© OpenStreetMap katkıcıları, ODbL 1.0", "dugumler": [[enlem, boylam], …], "kenarlar": [[a, b, tek_yon], …] }`. `a` ve `b` düğüm sıra numarasıdır; `tek_yon` 1 ise yalnızca a'dan b'ye gidilir. Kenar uzunluğu iki düğüm arası kuş uçuşu km'dir (sunucudaki hesapla aynı).
+- `ETag` ağın sürümüdür. Telefon sonraki indirmede `If-None-Match` gönderir; ağ değişmediyse yanıt **304**, gövde boştur.
+- Kapalı sokaklar ağda yoktur; `GET /senaryolar/{senaryo_id}` yanıtındaki `kapali_sokaklar` konumlarından bulunur (her konum, 100 m içindeki en yakın sokağın iki kavşak arası parçasını kapatır).
+
 ## Mobil kayıtların yanıt kuralları (POST /ihtiyaclar, /yol-kapanmalari, /teslimatlar)
 
 | Durum | HTTP | Gövde | Mobil ne yapar |
@@ -133,6 +159,37 @@ Hata yanıtı: `{ "hata": "nokta_bulunamadi", "mesaj": "N99 senaryoda yok" }` (H
 | Ağ yok / zaman aşımı | – | – | Daha sonra tekrar dener |
 
 `POST /ihtiyaclar` için ek kural: Aynı nokta için birden çok bildirim gelirse `zaman` değeri en yeni olan geçerlidir. Geç ulaşan eski bildirim saklanır ama ihtiyacı değiştirmez, yanıtı yine 201 `islendi` olur. Senaryo yeniden yüklenince bu karşılaştırma sıfırlanır.
+
+### Aciliyet (POST /ihtiyaclar, isteğe bağlı)
+
+Görevli önceliği seçmek yerine gördüğünü girebilir (#110). İstekte `aciliyet` varsa öncelik sunucuda hesaplanır, `oncelik` alanı yok sayılır. Hesap `backend/app/planlama/aciliyet.py` içindedir; telefon aynı kuralla önceliği ekranda gösterir. **Eşikler örnektir**, uzmanla belirlenecek.
+
+```json
+"aciliyet": { "su_saat": 4, "ilac_yarali": 2, "hassas": 18, "barinak": "gecici", "soguk": true, "son_yardim_saat": null }
+```
+
+| Alan | Anlamı |
+|---|---|
+| `su_saat` | Güvenli içme suyu (şişe, dağıtılan) kaç saat yeter. Şebeke ve kuyu suyu sayılmaz: depremden sonra toprak ve çamur karışır |
+| `ilac_yarali` | İlacı biten hasta ya da yaralı kişi sayısı (≤ `kisi`) |
+| `hassas` | Bebek, yaşlı, engelli sayısı (≤ `kisi`) |
+| `barinak` | `acikta` / `gecici` (çadır, araç) / `bina` |
+| `soguk` | Hava soğuk ya da yağışlı |
+| `son_yardim_saat` | Son yardım kaç saat önce geldi; `null`: hiç gelmedi |
+
+| Öncelik | Örnek eşik (biri yeter) | Gerekçe kodu |
+|---|---|---|
+| `kritik` | su < 6 saat | `su_6` |
+| | ilacı biten hasta ya da yaralı var | `ilac_yarali` |
+| | açıkta ve hava soğuk | `acikta_soguk` |
+| `yuksek` | su < 24 saat | `su_24` |
+| | hassas kişi oranı ≥ %20 | `hassas_20` |
+| | açıkta | `acikta` |
+| | geçici barınakta ve hava soğuk | `gecici_soguk` |
+| | son yardım ≥ 24 saat önce / hiç gelmedi | `yardim_24` / `yardim_hic` |
+| `normal` | geri kalanı | – |
+
+Yanıt (201) hesaplananı da döner: `{ "cihaz_kayit_id": "…", "durum": "islendi", "etkilenen_araclar": ["A1"], "oncelik": "kritik", "gerekce": ["su_6", "ilac_yarali"] }`. Gerekçeler yalnızca seçilen düzeyin nedenleridir. Son cevaplar noktada `aciliyet` olarak saklanır ve `GET /senaryolar/{id}` ile döner.
 
 `POST /teslimatlar` için ek kural: Durak, plan üretildiğinde bu aracın rotasındaysa teslimat kabul edilir. Şoför çevrimdışıyken yol kapanması yüzünden rotadan çıkmış olsa da kayıt kaybolmaz.
 

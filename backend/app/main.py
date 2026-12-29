@@ -3,14 +3,20 @@
 Sorumlu: Kübra (API, veritabanı). Planlama fonksiyonları app/planlama/ altında, sorumlu Rümeysa.
 Kayıt katmanı: depo.py
 """
+import hashlib
+import json
+from functools import lru_cache
 from threading import Lock
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from . import depo, planlama
-from .models import IhtiyacKaydi, PlanIstegi, SahaKaydi, Senaryo, TeslimatKaydi, YolKapanmasi, YolYogunlugu
+from .planlama.aciliyet import aciliyet_hesapla
+from .planlama.sokak import AG_DOSYASI
+from .models import (IhtiyacKaydi, NoktaGuvenligi, PlanIstegi, SahaKaydi, Senaryo, TeslimatKaydi, YolKapanmasi,
+                     YolYogunlugu)
 
 app = FastAPI(title="YardımRota", version="0.2.0")
 
@@ -80,6 +86,25 @@ def saglik() -> dict:
     return {"durum": "ayakta"}
 
 
+@lru_cache(maxsize=1)
+def _sokak_agi_dosyasi() -> tuple[bytes, str]:
+    veri = AG_DOSYASI.read_bytes()
+    return veri, '"' + hashlib.sha256(veri).hexdigest()[:16] + '"'
+
+
+@app.get("/sokak-agi")
+def sokak_agi(istek: Request) -> Response:
+    """Telefonun internetsiz rota hesabı için sokak ağı (gzip'li JSON, yaklaşık 600 KB).
+
+    `ETag` ağın sürümüdür: telefon `If-None-Match` ile sorar, değişmediyse 304 döner ve yeniden indirmez.
+    """
+    veri, etiket = _sokak_agi_dosyasi()
+    basliklar = {"ETag": etiket, "Cache-Control": "no-cache"}
+    if istek.headers.get("if-none-match") == etiket:
+        return Response(status_code=304, headers=basliklar)
+    return Response(veri, media_type="application/json", headers={**basliklar, "Content-Encoding": "gzip"})
+
+
 @app.post("/senaryolar")
 def senaryo_yukle(senaryo: Senaryo) -> dict:
     """Aynı kimlikle yeniden yükleme senaryoyu ilk hâline döndürür."""
@@ -136,7 +161,8 @@ def rota_getir(plan_id: str, arac_id: str) -> dict:
 
 @app.post("/ihtiyaclar", status_code=201)
 def ihtiyac_bildir(kayit: IhtiyacKaydi) -> JSONResponse:
-    """Noktanın ihtiyacını günceller. Mevcut planı değiştirmez, sonraki plana yansır.
+    """Noktanın ihtiyacını günceller. Öncelik değiştiyse aktif planda bu noktaya yük taşıyan araçların
+    kalan durakları yeniden sıralanır; kişi ve talep değişikliği sonraki plana yansır.
 
     Noktanın daha yeni bir bildirimi varsa kayıt saklanır ama ihtiyacı değiştirmez.
     """
@@ -146,10 +172,24 @@ def ihtiyac_bildir(kayit: IhtiyacKaydi) -> JSONResponse:
         if nokta is None:
             raise ApiHatasi(404, "nokta_bulunamadi", f"{kayit.nokta_id} senaryoda yok")
         _malzeme_kontrol(senaryo, kayit.talep)
-        if depo.ihtiyac_guncel_mi(db, senaryo.id, nokta.id, kayit.zaman.timestamp()):
-            nokta.kisi, nokta.oncelik, nokta.talep = kayit.kisi, kayit.oncelik, kayit.talep
-            depo.senaryo_yaz(db, senaryo)
-        return {}
+        oncelik, hesap = kayit.oncelik, {}
+        if kayit.aciliyet is not None:
+            oncelik, gerekce = aciliyet_hesapla(kayit.kisi, kayit.aciliyet)
+            hesap = {"oncelik": oncelik, "gerekce": gerekce}
+        if not depo.ihtiyac_guncel_mi(db, senaryo.id, nokta.id, kayit.zaman.timestamp()):
+            return {"etkilenen_araclar": [], **hesap}
+        oncelik_degisti = nokta.oncelik != oncelik
+        nokta.kisi, nokta.oncelik, nokta.talep = kayit.kisi, oncelik, kayit.talep
+        nokta.aciliyet = kayit.aciliyet
+        depo.senaryo_yaz(db, senaryo)
+        plan = depo.aktif_plan(db, senaryo.id)
+        if plan is None or not oncelik_degisti:
+            return {"etkilenen_araclar": [], **hesap}
+        degisen = planlama.yeniden_sirala(senaryo, plan, nokta.id, depo.teslim_edilenler(db, plan["plan_id"]))
+        if degisen:
+            plan["surum"] += 1
+            depo.plan_guncelle(db, plan)
+        return {"etkilenen_araclar": degisen, **hesap}
     return _tek_kez(kayit, "ihtiyac", isle)
 
 
@@ -208,6 +248,40 @@ def yol_kapanmasi_bildir(kayit: YolKapanmasi) -> JSONResponse:
         return {"etkilenen_araclar": degisen, **yanit}
 
     return _tek_kez(kayit, "yol_kapanmasi", isle)
+
+
+@app.post("/nokta-guvenligi", status_code=201)
+def nokta_guvenligi_bildir(kayit: NoktaGuvenligi) -> JSONResponse:
+    """Noktayı güvensiz ya da yeniden güvenli işaretler (#109). Güvensiz noktaya araç gönderilmez: aktif planda
+    oraya yük taşıyan aracın durağı çıkar, yeniden güvenli olunca geri eklenir.
+
+    Noktanın daha yeni bir güvenlik bildirimi varsa kayıt saklanır ama durumu değiştirmez.
+    """
+    def isle(db) -> dict:
+        senaryo = _senaryo(db, kayit.senaryo_id)
+        if kayit.nokta_id not in {n.id for n in senaryo.ihtiyac_noktalari}:
+            raise ApiHatasi(404, "nokta_bulunamadi", f"{kayit.nokta_id} senaryoda yok")
+        if not depo.guvenlik_guncel_mi(db, senaryo.id, kayit.nokta_id, kayit.zaman.timestamp()):
+            return {"etkilenen_araclar": []}
+        if (kayit.nokta_id in senaryo.guvensiz_noktalar) != kayit.guvenli:
+            return {"etkilenen_araclar": []}  # durum zaten bu
+        if kayit.guvenli:
+            senaryo.guvensiz_noktalar.remove(kayit.nokta_id)
+        else:
+            senaryo.guvensiz_noktalar.append(kayit.nokta_id)
+        depo.senaryo_yaz(db, senaryo)
+        plan = depo.aktif_plan(db, senaryo.id)
+        if plan is None:
+            return {"etkilenen_araclar": []}
+        bekleyen_once = json.dumps(plan.get("guvensiz_duraklar", {}), sort_keys=True)
+        degisen = planlama.nokta_guvenligi(senaryo, plan, kayit.nokta_id, kayit.guvenli,
+                                           depo.teslim_edilenler(db, plan["plan_id"]))
+        if degisen:
+            plan["surum"] += 1
+        if degisen or json.dumps(plan.get("guvensiz_duraklar", {}), sort_keys=True) != bekleyen_once:
+            depo.plan_guncelle(db, plan)  # rota değişmese de bekleyen yük listesi değişmiş olabilir
+        return {"etkilenen_araclar": degisen}
+    return _tek_kez(kayit, "nokta_guvenligi", isle)
 
 
 @app.post("/yol-yogunluklari", status_code=201)

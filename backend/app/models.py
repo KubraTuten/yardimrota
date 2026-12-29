@@ -18,6 +18,16 @@ class Depo(BaseModel):
     stok: dict[str, Miktar]
 
 
+class AciliyetCevaplari(BaseModel):
+    """Saha görevlisinin gördükleri (#110); öncelik bunlardan hesaplanır (planlama/aciliyet.py)."""
+    su_saat: float = Field(ge=0, allow_inf_nan=False)  # güvenli içme suyu (şişe, dağıtılan) kaç saat yeter
+    ilac_yarali: int = Field(ge=0)  # ilacı biten hasta ya da yaralı kişi sayısı
+    hassas: int = Field(ge=0)  # bebek, yaşlı, engelli sayısı
+    barinak: Literal["acikta", "gecici", "bina"]
+    soguk: bool  # hava soğuk ya da yağışlı
+    son_yardim_saat: float | None = Field(default=None, ge=0, allow_inf_nan=False)  # None: hiç gelmedi
+
+
 class IhtiyacNoktasi(BaseModel):
     id: str
     ad: str
@@ -25,6 +35,7 @@ class IhtiyacNoktasi(BaseModel):
     kisi: int = Field(ge=0)
     oncelik: Oncelik
     talep: dict[str, Miktar]
+    aciliyet: AciliyetCevaplari | None = None  # son bildirilen cevaplar (#110)
 
 
 class Arac(BaseModel):
@@ -46,6 +57,7 @@ class Senaryo(BaseModel):
     kapali_sokaklar: list[Konum] = []  # yalnızca sokak: kapanan yerlerin konumları
     yogun_sokaklar: list[Konum] = []  # yalnızca sokak: yoğun bildirilen yerler (#121); kapanmaz, yavaş sayılır
     varsayimlar: dict[str, float] = {}
+    guvensiz_noktalar: list[str] = []  # güvensiz bildirilen noktalar (#109); araç gönderilmez
 
     @model_validator(mode="after")
     def kimlikler_tutarli(self) -> "Senaryo":
@@ -64,6 +76,10 @@ class Senaryo(BaseModel):
             raise ValueError("yogun_sokaklar yalnızca yol_agi \"sokak\" olan senaryoda kullanılır")
         if self.yol_agi == "kus_ucusu" and self.kapali_sokaklar:
             raise ValueError("kapali_sokaklar yalnızca yol_agi \"sokak\" olan senaryoda kullanılır")
+        nokta_idleri = {n.id for n in self.ihtiyac_noktalari}
+        for n in self.guvensiz_noktalar:
+            if n not in nokta_idleri:
+                raise ValueError(f"Güvensiz noktada bilinmeyen kimlik: {n}")
         for x, y in self.kapali_yollar:
             if x not in tum_idler or y not in tum_idler:
                 raise ValueError(f"Kapalı yolda bilinmeyen kimlik: {x}-{y}")
@@ -93,6 +109,14 @@ class IhtiyacKaydi(SahaKaydi):
     kisi: int = Field(ge=0)
     oncelik: Oncelik
     talep: dict[str, Miktar]
+    aciliyet: AciliyetCevaplari | None = None  # varsa öncelik sunucuda bundan hesaplanır, `oncelik` yok sayılır
+
+    @model_validator(mode="after")
+    def _aciliyet_kisiyi_asmaz(self):
+        a = self.aciliyet
+        if a is not None and (a.ilac_yarali > self.kisi or a.hassas > self.kisi):
+            raise ValueError("Hasta, yaralı ya da hassas kişi sayısı toplam kişiden fazla olamaz")
+        return self
 
 
 class YolKapanmasi(SahaKaydi):
@@ -107,6 +131,13 @@ class YolKapanmasi(SahaKaydi):
         if (self.konum is None) == (self.a is None or self.b is None):
             raise ValueError("Ya konum ya da a ve b verilmeli")
         return self
+
+
+class NoktaGuvenligi(SahaKaydi):
+    """Nokta güvensiz (`guvenli` false) ya da yeniden güvenli bildirildi (#109)."""
+    senaryo_id: str
+    nokta_id: str
+    guvenli: bool
 
 
 class YolYogunlugu(SahaKaydi):
