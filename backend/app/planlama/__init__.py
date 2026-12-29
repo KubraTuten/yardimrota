@@ -22,8 +22,8 @@ from .rota import optimize_plan, sirala
 from . import sokak
 from .sokak import SokakHaritasi
 
-__all__ = ["SokakHaritasi", "harita_olustur", "nokta_guvenligi", "plan_uret", "sokak_parcasi", "yeniden_planla", "yeniden_planla_sokak",
-           "yeniden_sirala"]
+__all__ = ["SokakHaritasi", "harita_olustur", "nokta_guvenligi", "plan_uret", "sokak_parcasi", "yeniden_planla",
+           "yeniden_planla_sokak", "yeniden_planla_yogunluk", "yeniden_sirala"]
 
 
 def harita_olustur(senaryo: Senaryo) -> Harita:
@@ -40,9 +40,11 @@ _haritalar: "OrderedDict[tuple, SokakHaritasi]" = OrderedDict()
 HARITA_ONBELLEGI = 4
 
 
-def _harita_anahtari(senaryo: Senaryo, kapali) -> tuple:
+def _harita_anahtari(senaryo: Senaryo, kapali, yogun=None) -> tuple:
     yerler = tuple(sorted((k.id, tuple(k.konum)) for k in [*senaryo.depolar, *senaryo.ihtiyac_noktalari]))
-    return (id(sokak.ag_yukle()), yerler, senaryo.varsayimlar.get("bosaltma_dk", 10), tuple(tuple(k) for k in kapali))
+    yogun = senaryo.yogun_sokaklar if yogun is None else yogun
+    return (id(sokak.ag_yukle()), yerler, senaryo.varsayimlar.get("bosaltma_dk", 10), tuple(tuple(k) for k in kapali),
+            tuple(tuple(k) for k in yogun))
 
 
 def _sakla(anahtar: tuple, harita: SokakHaritasi) -> SokakHaritasi:
@@ -53,12 +55,14 @@ def _sakla(anahtar: tuple, harita: SokakHaritasi) -> SokakHaritasi:
     return harita
 
 
-def sokak_haritasi(senaryo: Senaryo, kapali) -> SokakHaritasi:
-    """Aynı yerler ve aynı kapalı sokaklar için daha önce kurulan haritayı verir, yoksa kurar."""
-    anahtar = _harita_anahtari(senaryo, kapali)
+def sokak_haritasi(senaryo: Senaryo, kapali, yogun=None) -> SokakHaritasi:
+    """Aynı yerler, kapalı ve yoğun sokaklar için daha önce kurulan haritayı verir, yoksa kurar.
+    `yogun` verilmezse senaryonun `yogun_sokaklar` listesi."""
+    yogun = senaryo.yogun_sokaklar if yogun is None else yogun
+    anahtar = _harita_anahtari(senaryo, kapali, yogun)
     harita = _haritalar.get(anahtar)
     if harita is None or harita.ag is not sokak.ag_yukle():
-        harita = SokakHaritasi(senaryo, kapali)
+        harita = SokakHaritasi(senaryo, kapali, yogun_sokaklar=yogun)
     return _sakla(anahtar, harita)
 
 
@@ -118,6 +122,16 @@ def yeniden_sirala(senaryo: Senaryo, plan: dict, nokta_id: str, teslim_edilen: s
                               etkilendi=lambda yukler, yol: nokta_id in yukler)
 
 
+def yeniden_planla_yogunluk(senaryo: Senaryo, plan: dict, onceki_yogun: list,
+                            teslim_edilen: set[tuple[str, str]]) -> list[str]:
+    """Yoğun sokaklar değişti (#121): `onceki_yogun` eski liste, `senaryo.yogun_sokaklar` yenisi.
+    Yoğunluk eklenince bacak uzar, kalkınca kısalır; ikisinde de etkilenen araçlar yeniden sıralanır."""
+    basla = time.perf_counter()
+    onceki = sokak_haritasi(senaryo, senaryo.kapali_sokaklar, onceki_yogun)
+    harita = sokak_haritasi(senaryo, senaryo.kapali_sokaklar)
+    return _rotalari_guncelle(senaryo, plan, onceki, harita, teslim_edilen, basla, iki_yonlu=True)
+
+
 def nokta_guvenligi(senaryo: Senaryo, plan: dict, nokta_id: str, guvenli: bool,
                     teslim_edilen: set[tuple[str, str]]) -> list[str]:
     """Nokta güvensiz bildirildi (`guvenli` False) ya da yeniden güvenli (#109).
@@ -161,13 +175,16 @@ def nokta_guvenligi(senaryo: Senaryo, plan: dict, nokta_id: str, guvenli: bool,
 
 
 def _rotalari_guncelle(senaryo: Senaryo, plan: dict, onceki: Harita | None, harita: Harita,
-                       teslim_edilen: set[tuple[str, str]], basla: float, etkilendi=None) -> list[str]:
-    """`etkilendi(yukler, yol)` verilmezse kalan yolunun bir bacağı `onceki` haritaya göre değişen araç etkilenir."""
+                       teslim_edilen: set[tuple[str, str]], basla: float, etkilendi=None,
+                       iki_yonlu: bool = False) -> list[str]:
+    """`etkilendi(yukler, yol)` verilmezse kalan yolunun bir bacağı `onceki` haritaya göre değişen araç etkilenir.
+    `iki_yonlu`: bacak kısalınca da yeniden sırala (yoğunluk kalkınca); kapanmada yalnızca uzayan bakılır."""
     if etkilendi is None:
         # Doğrudan ya da dolaşırken kapanan yolu kullanan bacak uzar; eşit uzunlukta başka yol varsa
         # yalnızca geçilecek noktalar değişir.
         def etkilendi(yukler, yol):
             return any(harita.km(x, y) > onceki.km(x, y) + EPS
+                       or (iki_yonlu and harita.km(x, y) < onceki.km(x, y) - EPS)
                        or harita.ara_noktalar(x, y) != onceki.ara_noktalar(x, y)
                        or harita.yol_cizgisi(x, y) != onceki.yol_cizgisi(x, y)
                        for x, y in zip(yol, yol[1:]))

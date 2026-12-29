@@ -55,6 +55,7 @@ class Senaryo(BaseModel):
     yol_agi: YolAgi = "kus_ucusu"
     kapali_yollar: list[tuple[str, str]] = []  # yalnızca kus_ucusu: [nokta_a, nokta_b] çiftleri
     kapali_sokaklar: list[Konum] = []  # yalnızca sokak: kapanan yerlerin konumları
+    yogun_sokaklar: list[Konum] = []  # yalnızca sokak: yoğun bildirilen yerler (#121); kapanmaz, yavaş sayılır
     varsayimlar: dict[str, float] = {}
     guvensiz_noktalar: list[str] = []  # güvensiz bildirilen noktalar (#109); araç gönderilmez
 
@@ -71,6 +72,8 @@ class Senaryo(BaseModel):
                 raise ValueError(f"{a.id} aracının deposu yok: {a.depo}")
         if self.yol_agi == "sokak" and self.kapali_yollar:
             raise ValueError("Sokak ağında kapalı yol nokta çiftiyle değil, kapali_sokaklar ile konumla verilir")
+        if self.yol_agi == "kus_ucusu" and self.yogun_sokaklar:
+            raise ValueError("yogun_sokaklar yalnızca yol_agi \"sokak\" olan senaryoda kullanılır")
         if self.yol_agi == "kus_ucusu" and self.kapali_sokaklar:
             raise ValueError("kapali_sokaklar yalnızca yol_agi \"sokak\" olan senaryoda kullanılır")
         nokta_idleri = {n.id for n in self.ihtiyac_noktalari}
@@ -135,6 +138,13 @@ class NoktaGuvenligi(SahaKaydi):
     senaryo_id: str
     nokta_id: str
     guvenli: bool
+
+
+class YolYogunlugu(SahaKaydi):
+    """Sokak yoğun ([yogun] True) ya da yoğunluk bitti (#121). Konum sokak ağında en yakın sokağı seçer."""
+    senaryo_id: str
+    konum: Konum
+    yogun: bool = True
 
 
 class TeslimatKaydi(SahaKaydi):
