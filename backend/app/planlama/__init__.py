@@ -22,7 +22,7 @@ from .rota import optimize_plan, sirala
 from . import sokak
 from .sokak import SokakHaritasi
 
-__all__ = ["SokakHaritasi", "harita_olustur", "plan_uret", "sokak_parcasi", "yeniden_planla", "yeniden_planla_sokak",
+__all__ = ["SokakHaritasi", "harita_olustur", "nokta_guvenligi", "plan_uret", "sokak_parcasi", "yeniden_planla", "yeniden_planla_sokak",
            "yeniden_sirala"]
 
 
@@ -77,7 +77,10 @@ def plan_uret(senaryo: Senaryo, yontem: str, harita: Harita | None = None) -> di
     """`harita` verilmezse senaryonun `yol_agi` alanına göre seçilir (bkz. harita_olustur)."""
     basla = time.perf_counter()
     harita = harita or harita_olustur(senaryo)
-    planlar = basit_plan(senaryo, harita) if yontem == "basit" else optimize_plan(senaryo, harita)
+    # Güvensiz bildirilen noktaya araç gönderilmez; talebi karşılanmayan olarak sayılır (#109).
+    gidilen = senaryo.model_copy(update={"ihtiyac_noktalari": [
+        n for n in senaryo.ihtiyac_noktalari if n.id not in set(senaryo.guvensiz_noktalar)]})
+    planlar = basit_plan(gidilen, harita) if yontem == "basit" else optimize_plan(gidilen, harita)
     return plan_ciktisi(senaryo, planlar, time.perf_counter() - basla, harita)
 
 
@@ -113,6 +116,48 @@ def yeniden_sirala(senaryo: Senaryo, plan: dict, nokta_id: str, teslim_edilen: s
     basla = time.perf_counter()
     return _rotalari_guncelle(senaryo, plan, None, harita_olustur(senaryo), teslim_edilen, basla,
                               etkilendi=lambda yukler, yol: nokta_id in yukler)
+
+
+def nokta_guvenligi(senaryo: Senaryo, plan: dict, nokta_id: str, guvenli: bool,
+                    teslim_edilen: set[tuple[str, str]]) -> list[str]:
+    """Nokta güvensiz bildirildi (`guvenli` False) ya da yeniden güvenli (#109).
+
+    Güvensiz: noktaya yük taşıyan **her** aracın kalan rotasından durak çıkar, kalan duraklar yeniden sıralanır.
+    Yük araçta kalır ve `plan["guvensiz_duraklar"][nokta][arac]` altında tutulur; talep karşılanmayan sayılır.
+    Yeniden güvenli: her aracın bekleyen yükü aynı araca geri eklenir ve kalan duraklar yeniden sıralanır. Durak
+    rotadan çıktıktan sonra teslim edildiyse (çevrimdışı şoför) geri eklenmez. Teslim edilen duraklar değişmez.
+    `plan` yerinde değişir, rotası değişen araçlar döner.
+    """
+    basla = time.perf_counter()
+    harita = harita_olustur(senaryo)
+    bekleyen = plan.setdefault("guvensiz_duraklar", {})
+    araclar = {x.id: x for x in senaryo.araclar}
+    oncelik = {n.id: AGIRLIK[n.oncelik] for n in senaryo.ihtiyac_noktalari}
+    rotalar, degisen = [], []
+    for rota in plan["araclar"]:
+        arac = araclar[rota["arac_id"]]
+        gecmis = [d for d in rota["duraklar"] if (arac.id, d["nokta_id"]) in teslim_edilen]
+        yukler = {d["nokta_id"]: d["yuk"] for d in rota["duraklar"] if (arac.id, d["nokta_id"]) not in teslim_edilen}
+        if not guvenli and nokta_id in yukler:
+            bekleyen.setdefault(nokta_id, {})[arac.id] = yukler.pop(nokta_id)
+        elif guvenli and arac.id in bekleyen.get(nokta_id, {}):
+            yuk = bekleyen[nokta_id].pop(arac.id)
+            if (arac.id, nokta_id) in teslim_edilen:  # rotadan çıktıktan sonra teslim edilmiş: geri gelmez
+                rotalar.append(rota)
+                continue
+            yukler[nokta_id] = yuk
+        else:
+            rotalar.append(rota)
+            continue
+        yer = gecmis[-1]["nokta_id"] if gecmis else arac.depo
+        sira = sirala(harita, yer, arac.hiz_kmsa, {n: oncelik[n] for n in yukler})
+        rotalar.append(rota_ciktisi(harita, arac, [(n, yukler[n]) for n in sira], gecmis))
+        degisen.append(arac.id)
+    if guvenli and not bekleyen.get(nokta_id, True):
+        del bekleyen[nokta_id]
+    if degisen:
+        plan.update(araclar=rotalar, **ozet(senaryo, rotalar, time.perf_counter() - basla))
+    return degisen
 
 
 def _rotalari_guncelle(senaryo: Senaryo, plan: dict, onceki: Harita | None, harita: Harita,

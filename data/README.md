@@ -32,6 +32,7 @@ Koordinatlar **temsilidir**. Bir ilçe merkezi çevresinde rastgele seçilir ve 
 | `kapali_sokaklar[]` | liste | Yalnızca `sokak`: kapanan yerlerin `[enlem, boylam]` konumları; en yakın sokak iki kavşak arasında kapanır |
 | `kapali_yollar[]` | liste | Yalnızca `kus_ucusu`: `[nokta_a, nokta_b]` çiftleri (depo id de olabilir) |
 | `varsayimlar` | nesne | `yol_katsayisi` ve `bosaltma_dk` |
+| `guvensiz_noktalar[]` | liste | İsteğe bağlı: güvensiz bildirilen ihtiyaç noktalarının kimlikleri (#109). Araç gönderilmez, talep karşılanmayan sayılır. Sunucu `POST /nokta-guvenligi` ile günceller |
 
 ## Senaryo varsayımları
 
