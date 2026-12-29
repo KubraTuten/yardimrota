@@ -25,7 +25,46 @@ flowchart LR
 
 İP-3 ve İP-4, API sözleşmesi donduktan sonra **aynı anda** yürür. Mobil taraf bu sürede sahte (mock) API kullanır.
 
-## Gantt (H1 = 4 Ocak 2027 haftası)
+## Güncel plan (27–30 Aralık 2026)
+
+Motorun, sunucunun ve ekranların ilk sürümü 27 Aralık'ta çalıştı. Bitiş 21 Şubat 2027'den **30 Aralık 2026**'ya çekildi. Çubuklar, işlerin ortak koda eklendiği günlerdir.
+
+| Faaliyet | Kim | 27 Ara | 28 Ara | 29 Ara | 30 Ara |
+|---|---|---|---|---|---|
+| İP-1 Gereksinim ve senaryo: dört senaryo | Rua, Nazar | ██ | ██ | | |
+| İP-2 Tasarım: ekran taslakları, sunucu sözleşmesi | Kübra, Elif | ██ | ██ ◆ | | |
+| İP-3 Planlama motoru: aciliyete göre dağıtım ve rota | Rümeysa, Kübra | ██ | ██ | ██ | |
+| İP-4 Mobil uygulama: saha ve şoför ekranları | Elif, Meryem | ██ | ██ | ██ | |
+| İP-5 Test: beş test | Rua ve hepsi | ██ | ██ | ██ | |
+| İP-6 Rapor ve sunum: rapor, gösterim, afiş | Rua, Elif, Meryem | ██ | ██ | ██ | ██ ◆ |
+
+◆ 28 Aralık: API sözleşmesi donar · ◆ 30 Aralık: son teslim
+
+```mermaid
+gantt
+  dateFormat YYYY-MM-DD
+  title YardımRota güncel plan (son teslim 30 Aralık 2026)
+  section Gereksinim
+  Dört senaryo (Rua, Nazar)                 :2026-12-27, 2d
+  section Tasarım
+  Ekran taslakları, sözleşme (Kübra, Elif)  :2026-12-27, 2d
+  section Geliştirme
+  Planlama motoru (Rümeysa, Kübra)          :2026-12-27, 3d
+  Mobil uygulama (Elif, Meryem)             :2026-12-27, 3d
+  section Test
+  Beş test (Rua ve hepsi)                   :2026-12-27, 3d
+  section Teslim
+  Rapor, gösterim, afiş (Rua, Elif, Meryem) :2026-12-27, 4d
+  Son teslim                                :milestone, 2026-12-30, 0d
+```
+
+**Kritik yol:** gereksinim → tasarım → motor ve uygulama → test → rapor. Motor ve uygulama paralel yürüdü; ikisinden biri gecikseydi test de gecikirdi. İlk plandaki 7 günlük tampon kullanılmadı.
+
+## İlk plan: 8 hafta (karşılaştırma için)
+
+Aşağıdaki plan 27 Aralık'ta hazırlanmıştı. İşler beklenenden çok hızlı bitince yukarıdaki plana geçildi; tahminin fazla temkinli olduğu raporda ve sunumda anlatılıyor.
+
+### Gantt (H1 = 4 Ocak 2027 haftası)
 
 | Faaliyet | H1<br>4 Oca | H2<br>11 Oca | H3<br>18 Oca | H4<br>25 Oca | H5<br>1 Şub | H6<br>8 Şub | H7<br>15 Şub | H8<br>22 Şub |
 |---|---|---|---|---|---|---|---|---|
@@ -67,23 +106,21 @@ gantt
   Tampon                     :2027-02-22, 7d
 ```
 
-## Durum (27 Aralık 2026, H1'den önce)
-
-Ekip planın önünde. Gantt'taki tarihler değişmedi; öne çekmek 4 Ocak toplantısında konuşulacak.
+## Durum (29 Aralık 2026)
 
 | İP | Durum | Kanıt | Kalan |
 |---|---|---|---|
-| İP-1 | İncelemede | 3 senaryo (#44), gereksinimler G1–G7 (#47) | #47 birleşince biter |
-| İP-2 | Büyük ölçüde bitti | API sözleşmesi kodla uyumlu (#6) | Sözleşmenin dondurulması (24 Ocak yerine 4 Ocak önerisi), ekran taslakları (#5, Meryem) |
-| İP-3 | Çalışıyor | Basit ve optimize plan, S1–S3'te 5 sn (#48), sunucu API (#11) | Büyük senaryo ölçümleri (#38) |
-| İP-4 | İlk sürüm çalışıyor | Mobil veri katmanı (#35), ekranlar (#43), gerçek sunucuyla akış | Görsel tasarım ve gerçek veriyle düzeltmeler (#12, Meryem) |
-| İP-5 | Başladı | T1 ve T2 geçti (#48); T3 ve T4 araçları emülatörde denendi (#37, #50) | T3 ve T4 iki telefonla (K7) |
-| İP-6 | Başladı | Rapor taslağı ve test bölümü (#49) | Arayüz bölümü, video, teslim |
+| İP-1 | Bitti | Dört senaryo, gereksinimler G1–G7 | – |
+| İP-2 | Bitti | API sözleşmesi kodla uyumlu (`docs/07`), ekran taslakları | – |
+| İP-3 | Bitti | Aciliyete göre dağıtım ve rota, gerçek sokak ağı, plan en çok 6,5 sn | – |
+| İP-4 | Bitti, son düzeltmeler incelemede | Saha, şoför, koordinatör ve herkese açık ekranlar; internetsiz kayıt | Açık mobil PR'ların birleştirilmesi |
+| İP-5 | Beş testin dördü geçti | T1, T2, T4, T5 ([test raporu](rapor/test.md)) | T3: yeni rotanın telefona gelmesi, iki telefonla 10 ölçüm (Meryem) |
+| İP-6 | Son gün | Rapor, A3 afiş, [sunum](sunum/) | Gösterim videosu (Meryem), son kontrol |
 
 ## Resmî tarihler
 
-Hedef yarışma seçildiğinde buraya resmî tarihler yazılacak ve iç tarihler geriye doğru kaydırılacak.
-
 | Resmî son tarih | İç kontrol tarihi | Hazırlığa başlama | Tampon |
 |---|---|---|---|
-| *(şartnameden)* | | | |
+| **30 Aralık 2026** (kamp teslimi ve sunum) | 29 Aralık akşamı | 27 Aralık | Yok (ilk plandaki 7 gün kullanılmadı) |
+
+Hedef yarışma TEKNOFEST İnsanlık Yararına Teknoloji Yarışması, Afet Yönetimi kategorisi. 2027 şartnamesi çıkınca tarihleri buraya eklenecek.

@@ -1,4 +1,4 @@
-# 02 · Roller ve görevler (5 kişi)
+# 02 · Roller ve görevler (6 kişi)
 
 *Güncelleme 27 Aralık 2026: Meryem ve Kübra katıldı, takım lideri Elif oldu. Görevler kalan işlere göre yeniden dağıtıldı.*
 
@@ -11,7 +11,7 @@
 | Android iskeleti: gezinme, harita, Room, WorkManager, API arayüzü | `mobile/` (PR #8) |
 | Senaryo biçimi + küçük örnek | `data/` |
 
-**Kalan işlerin hepsi** İP-1…İP-6 kapsamında ve 4 Ocak 2027 (H1) itibarıyla başlıyor.
+**Güncel takvim (29 Aralık 2026):** İşler 27 Aralık'ta başladı, **son teslim 30 Aralık 2026**. İlk planda işler 4 Ocak 2027'de (H1) başlayıp 21 Şubat'ta bitecekti; aşağıdaki haftalık tablolar bu ilk plandır ve karşılaştırma için duruyor. Güncel Gantt: [docs/03](03-is-paketleri-ve-gantt.md#güncel-plan-2730-aralık-2026).
 
 ## Ekip
 
@@ -21,7 +21,8 @@
 | **Rua Melhem** (@RUAMELHEM) | Veri, test, rapor | Algoritma (basit plan) | `data/`, `docs/06`, rapor |
 | **Rümeysa Akbulut** (@RumeysaAkbulut) | Planlama algoritması | Sunucu API | `backend/app/planlama/` |
 | **Kübra Tüten** (@KubraTuten) | Sunucu API ve veritabanı | Test (API uçları) | `backend/` (planlama hariç), `.github/workflows/` |
-| **Meryem** (@Meryemtekeli) | Mobil ekranlar ve arayüz tasarımı, video | Mobil veri katmanı | `mobile/.../ui/` |
+| **Meryem** (@Meryemtekeli) | Mobil ekranlar ve arayüz tasarımı, sunum arayüzü, video | Mobil veri katmanı | `mobile/.../ui/` |
+| **Nazar** (@nazarsezer45-wq) | Gereksinim ve senaryo (Rua ile), saha gözüyle değerlendirme | Senaryo verisi | – (önerileri `docs/08` §7) |
 
 "Sahip" demek, o klasördeki PR'ı **son onaylayan** kişi demek. Herkes her yere katkı verebilir.
 Meryem ve Kübra'nın rolleri GitHub'daki açık projelerine bakılarak önerildi. İlk toplantıda birlikte onaylanacak.
@@ -35,6 +36,7 @@ flowchart LR
   Kubra -- API sözleşmesi --> Elif[Elif<br>lider, mobil veri]
   Elif -- ViewModel, durum --> Meryem[Meryem<br>ekranlar]
   Meryem -- ekran kayıtları --> Rua
+  Nazar[Nazar<br>saha gözü] -- gereksinim, öneriler --> Rua
 ```
 
 ---
@@ -45,7 +47,7 @@ flowchart LR
 1. **Toplantılar:** Pazartesi 20 dk haftalık toplantı (gündem, not, karar). Perşembe 10 dk yazılı durum güncellemesi.
 2. **Pano:** GitHub Projects panosu. Issue'ların atanması, etiket ve kilometre taşı takibi.
 3. **Takvim ve risk:** Gantt ve risk kaydının haftalık güncellenmesi (`docs/03`, `docs/04`).
-4. **Kararlar:** API sözleşmesi dondurma toplantısını (24 Ocak) yönetir. Kapsam değişikliklerine karar verir.
+4. **Kararlar:** API sözleşmesinin dondurulmasını (28 Aralık; ilk planda 24 Ocak) yönetir. Kapsam değişikliklerine karar verir.
 5. **PR akışı:** 48 saatten uzun bekleyen PR'ları takip eder. `main` hep çalışır durumda kalır.
 6. **Teslim:** Son dosya kontrolü ve yükleme (Rua ile birlikte).
 
@@ -58,7 +60,7 @@ flowchart LR
 ### Gerekli beceriler
 Proje yönetimi (GitHub Projects, Gantt, risk), Kotlin, Coroutines/Flow, Retrofit, Room, WorkManager, MVVM.
 
-### Haftalık görevler
+### Haftalık görevler (ilk 8 haftalık plan)
 | Hafta | Liderlik | Teknik | Çıktı |
 |---|---|---|---|
 | H1 (4–10 Oca) | Açılış toplantısı, rol onayı, pano kurulumu, PR #8 birleştirme | Meryem'e iskeleti tanıtma | Pano + onaylı roller |
@@ -84,7 +86,7 @@ Proje yönetimi (GitHub Projects, Gantt, risk), Kotlin, Coroutines/Flow, Retrofi
 ### Gerekli beceriler
 Python (JSON, pandas, matplotlib), test planlama, teknik yazım.
 
-### Haftalık görevler
+### Haftalık görevler (ilk 8 haftalık plan)
 | Hafta | Görev | Çıktı |
 |---|---|---|
 | H1 | Gereksinim listesi, senaryo varsayımları | `docs/01`, `data/README.md` |
@@ -114,7 +116,7 @@ Kod `backend/app/planlama/` altında, saf Python fonksiyonları olarak. API'den 
 ### Gerekli beceriler
 Python, Google OR-Tools (routing, linear solver), VRP ve açgözlü yöntemler, pytest.
 
-### Haftalık görevler
+### Haftalık görevler (ilk 8 haftalık plan)
 | Hafta | Görev | Çıktı |
 |---|---|---|
 | H1 | OR-Tools ön çalışması, küçük örnekte CVRP denemesi | Deneme notu |
@@ -131,7 +133,7 @@ Python, Google OR-Tools (routing, linear solver), VRP ve açgözlü yöntemler, 
 ## Kübra Tüten: sunucu API ve veritabanı
 
 ### Sorumluluklar
-1. **API sözleşmesi (İP-2):** `docs/07`'yi Elif ile birlikte tamamlar. 24 Ocak'ta dondurulur.
+1. **API sözleşmesi (İP-2):** `docs/07`'yi Elif ile birlikte tamamlar. 28 Aralık'ta donar (ilk planda 24 Ocak).
 2. **Veritabanı:** SQLite tabloları (senaryo, ihtiyaç, yol kapanması, plan, teslimat). SQLModel veya sqlite3 kullanılır.
 3. **Uç noktalar:** `/ihtiyaclar`, `/yol-kapanmalari`, `/planlar`, `/planlar/{id}`, rota ve `/teslimatlar`. Rümeysa'nın `plan_uret` ve yeniden planlama fonksiyonlarını çağırır.
 4. **Tekil kayıt:** Aynı `cihaz_kayit_id` ikinci kez gelirse tekrar işlemez, ilk yanıtı döner (T4'ün sunucu tarafı).
@@ -142,7 +144,7 @@ Python, Google OR-Tools (routing, linear solver), VRP ve açgözlü yöntemler, 
 ### Gerekli beceriler
 Python, FastAPI, Pydantic, SQLite/SQLModel, REST, pytest, GitHub Actions.
 
-### Haftalık görevler
+### Haftalık görevler (ilk 8 haftalık plan)
 | Hafta | Görev | Çıktı |
 |---|---|---|
 | H1 | FastAPI ve iskeletle tanışma, ortam kurulumu | Yerelde `pytest` geçiyor |
@@ -170,7 +172,7 @@ Kod `mobile/.../ui/` altında. Veriyi Elif'in ViewModel'lerinden alır. H3–H5 
 ### Gerekli beceriler
 Kotlin (C# deneyimi geçişi kolaylaştırır), Jetpack Compose, Material 3, Figma, osmdroid, video kurgusu.
 
-### Haftalık görevler
+### Haftalık görevler (ilk 8 haftalık plan)
 | Hafta | Görev | Çıktı |
 |---|---|---|
 | H1 | Android Studio kurulumu, iskeleti çalıştırma, Compose temelleri | Emülatörde uygulama açılıyor |
@@ -184,10 +186,22 @@ Kotlin (C# deneyimi geçişi kolaylaştırır), Jetpack Compose, Material 3, Fig
 
 ---
 
+## Nazar: gereksinim, senaryo ve saha gözüyle değerlendirme
+
+### Görevler
+1. **Gereksinim ve senaryo (İP-1, Rua ile, 27–28 Aralık):** Dört senaryonun sahadaki gerçeğe uygunluğunu kontrol eder: kişi sayıları, malzeme türleri, yol kapanmaları.
+2. **Saha değerlendirmesi:** Uygulamayı sahadaki bir görevlinin gözüyle değerlendirir ([docs/08 §7](08-gelistirme-onerileri.md)). Uygulamaya giren önerileri:
+   - Aciliyetin görevlinin cevaplarından hesaplanması (aciliyet soruları, #110)
+   - "Burası güvenli değil" bildirimi
+   - Çadırın malzeme listesine eklenmesi
+3. **Sunum:** Hocalar "Nazar'ın katkısı ne?" diye sorarsa yukarıdaki üç öneri anlatılır ([sunum hazırlığı](sunum/)).
+
+---
+
 ## Ortak kurallar
 
 - **Haftalık toplantı:** Pazartesi 20 dk, yöneten Elif. Herkes 3 soruyu cevaplar: geçen hafta ne bitti, bu hafta ne yapılacak, ne engelliyor?
 - **Görev takibi:** Her iş bir issue. Sorumlu atanır, `İP-x` ve alan etiketi konur.
-- **Kritik tarihler:** 24 Ocak API sözleşmesi donar · 7 Şubat motor ve uygulama mock ile hazır · 14 Şubat uçtan uca akış · 21 Şubat iç hedef.
-- **Rapor:** Herkes kendi bölümünü H7'nin ortasına kadar yazar, Rua birleştirir.
+- **Kritik tarihler:** 28 Aralık API sözleşmesi donar · 29 Aralık motor, uygulama ve beş test · **30 Aralık son teslim** (rapor, gösterim, afiş). İlk planda: 24 Ocak, 7 Şubat, 14 Şubat, 21 Şubat.
+- **Rapor:** Herkes kendi bölümünü 29 Aralık akşamına kadar yazar, Rua birleştirir.
 - **Görev devri:** Biri bir hafta çalışamayacaksa pazartesi söyler, yedeği devralır.
