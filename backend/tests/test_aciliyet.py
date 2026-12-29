@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 import pytest
-from test_api import ihtiyac, yuklu  # noqa: F401  (yuklu: ornek senaryoyu yükler)
+from test_api import ihtiyac, plan_uret, yuklu  # noqa: F401  (yuklu: ornek senaryoyu yükler)
 
 from app.models import AciliyetCevaplari, IhtiyacKaydi
 from app.planlama.aciliyet import aciliyet_hesapla
@@ -40,3 +40,11 @@ def test_hassas_kisiden_fazla_olamaz():
 
 def test_bilinmeyen_barinak_reddedilir(istemci):
     assert istemci.post("/ihtiyaclar", json=ihtiyac(aciliyet={**IYI, "barinak": "otel"})).status_code == 422
+
+
+def test_hesaplanan_oncelik_duraklari_yeniden_siralar(istemci):
+    """Sıralamayı gönderilen `oncelik` değil, sunucuda hesaplanan öncelik belirler."""
+    plan_uret(istemci)
+    istemci.post("/ihtiyaclar", json=ihtiyac(nokta_id="N01", oncelik="normal"))
+    y = istemci.post("/ihtiyaclar", json=ihtiyac(nokta_id="N03", oncelik="normal", aciliyet={**IYI, "su_saat": 3}))
+    assert (y.json()["oncelik"], y.json()["etkilenen_araclar"]) == ("kritik", ["A1"])

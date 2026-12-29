@@ -90,11 +90,11 @@ Yol kapanmasından yeni rotanın şoför ekranına gelmesine geçen süre emüla
 
 ## Hedef (SMART)
 
-> **21 Şubat 2027**'ye kadar YardımRota'nın planlama motorunu ve mobil uygulamasını geliştirmek. Temsili bir ilçe senaryosunda (3 depo, 20 ihtiyaç noktası, 5 araç) **talebin en az %90'ını karşılamak** ve **kritik noktalara ortalama teslim süresini basit plana göre en az %20 kısaltmak**. Bunu 3 senaryonun test kayıtları ve bir gösterim videosuyla doğrulamak.
+> **30 Aralık 2026**'ya kadar YardımRota'nın planlama motorunu ve mobil uygulamasını geliştirmek. Temsili bir ilçe senaryosunda (3 depo, 20 ihtiyaç noktası, 5 araç) **talebin en az %90'ını karşılamak** ve **kritik noktalara ortalama teslim süresini basit plana göre en az %20 kısaltmak**. Bunu 3 senaryonun test kayıtları ve bir gösterim videosuyla doğrulamak.
 
 *%90 ve %20 eşikleri başta tahmindi, ilk testlerden sonra güncelleneceği yazılmıştı.* *T2 ölçütü 27.12.2026'da değiştirildi (karar K6, [toplantı notları](docs/toplanti-notlari.md)). Önceki ölçüt bütün noktaların ortalama teslim süresiydi; ilk ölçümlerde bu kazanç %2–11 oldu ve hedef tutmadı. Bu sonuç raporda da gösterilir.*
 
-## Ekip
+## Ekip: Yankı
 
 | Kişi | GitHub | Rol |
 |---|---|---|
@@ -102,7 +102,8 @@ Yol kapanmasından yeni rotanın şoför ekranına gelmesine geçen süre emüla
 | **Rua Melhem** | [@RUAMELHEM](https://github.com/RUAMELHEM) | Veri, test, rapor: senaryolar, karşılaştırma planı (baseline), testler, rapor editörlüğü |
 | **Rümeysa Akbulut** | [@RumeysaAkbulut](https://github.com/RumeysaAkbulut) | Planlama algoritması: dağıtım, rota (OR-Tools), metrikler, yeniden planlama |
 | **Kübra Tüten** | [@KubraTuten](https://github.com/KubraTuten) | Sunucu API ve veritabanı: FastAPI uçları, SQLite, tekil kayıt, CI |
-| **Meryem** | [@Meryemtekeli](https://github.com/Meryemtekeli) | Mobil ekranlar ve arayüz tasarımı: saha ve şoför ekranları, harita, video |
+| **Meryem** | [@Meryemtekeli](https://github.com/Meryemtekeli) | Mobil ekranlar ve arayüz tasarımı: saha ve şoför ekranları, harita, [sunum arayüzü](docs/sunum/), video |
+| **Nazar** | [@nazarsezer45-wq](https://github.com/nazarsezer45-wq) | Gereksinim ve senaryo (Rua ile), saha gözüyle değerlendirme: aciliyet soruları, "burası güvenli değil" bildirimi, çadırın malzeme listesine eklenmesi |
 
 Kimin hangi hafta ne yapacağı → **[docs/02-roller-ve-gorevler.md](docs/02-roller-ve-gorevler.md)**
 
@@ -112,12 +113,14 @@ Kimin hangi hafta ne yapacağı → **[docs/02-roller-ve-gorevler.md](docs/02-ro
 |---|---|
 | [01 Proje kartı](docs/01-proje-karti.md) | Problem, hedef kullanıcı, hedef, kapsam |
 | [02 Roller ve görevler](docs/02-roller-ve-gorevler.md) | Kişi bazında sorumluluklar, gerekli beceriler, haftalık görevler |
-| [03 İş paketleri ve Gantt](docs/03-is-paketleri-ve-gantt.md) | İP-1…İP-6, bağımlılıklar, 8 haftalık takvim |
+| [03 İş paketleri ve Gantt](docs/03-is-paketleri-ve-gantt.md) | İP-1…İP-6, bağımlılıklar, güncel takvim ve ilk plan |
 | [04 Risk kaydı](docs/04-risk-kaydi.md) | 6 risk, olasılık × etki, önlemler |
 | [05 Teknik tasarım](docs/05-teknik-tasarim.md) | 3 alternatif, karar tablosu, blok şema, veri modeli |
 | [06 Test planı](docs/06-test-plani.md) | Test senaryoları ve kabul sınırları |
 | [07 API sözleşmesi](docs/07-api-sozlesmesi.md) | Mobil uygulama ile sunucu arasındaki uç noktalar |
+| [08 Geliştirme önerileri](docs/08-gelistirme-onerileri.md) | Ekip geri bildirimlerinden çıkan öneriler (karar bekliyor) |
 | [Toplantı notları](docs/toplanti-notlari.md) | Gündem, haftalık notlar, karar kaydı |
+| [Sunum](docs/sunum/) | Gösterim arayüzü (bilgisayar ve telefon), A3 afiş, yedek PDF, sunum hazırlığı |
 | [Rapor taslakları](docs/rapor/) | Algoritma (Rümeysa), sunucu (Kübra), mobil veri katmanı (Elif) |
 | [Senaryo veri biçimi](data/README.md) | Senaryo JSON şeması ve küçük örnek |
 
@@ -150,16 +153,16 @@ pytest
 
 ## Takvim özeti
 
-| Hafta | Tarih | Odak |
+| Tarih | Odak | Kim |
 |---|---|---|
-| H1–H2 | 4–17 Ocak 2027 | Gereksinimler, senaryo verisi |
-| H2–H3 | 11–24 Ocak | Tasarım, **API sözleşmesi 24 Ocak'ta dondurulur** |
-| H3–H5 | 18 Ocak – 7 Şubat | Planlama motoru ve mobil uygulama (paralel) |
-| H5–H7 | 1–21 Şubat | Entegrasyon ve testler |
-| H7 | 15–21 Şubat | Rapor ve video, **iç hedef 21 Şubat** |
-| H8 | 22–28 Şubat | 7 gün tampon |
+| 27–28 Aralık 2026 | Gereksinimler, dört senaryo | Rua, Nazar |
+| 27–28 Aralık | Tasarım: ekran taslakları, **API sözleşmesi** | Kübra, Elif |
+| 27–29 Aralık | Planlama motoru (aciliyete göre dağıtım ve rota) | Rümeysa, Kübra |
+| 27–29 Aralık | Mobil uygulama: saha ve şoför ekranları | Elif, Meryem |
+| 27–29 Aralık | Beş test (T1–T5) | Rua ve hepsi |
+| 27–30 Aralık | Rapor, gösterim, afiş · **son teslim 30 Aralık** | Rua, Elif, Meryem |
 
-Hedef bir yarışma seçilirse resmî tarihler güncel şartnameden kontrol edilip takvim geriye doğru kaydırılacak.
+İlk plan 8 haftaydı (4 Ocak – 28 Şubat 2027). Motorun, sunucunun ve ekranların ilk sürümü 27 Aralık'ta çalışınca bitiş 30 Aralık'a çekildi. İlk plan karşılaştırma için [docs/03](docs/03-is-paketleri-ve-gantt.md)'te duruyor.
 
 ## Çalışma kuralları
 

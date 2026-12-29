@@ -10,9 +10,10 @@
 |---|---|---|---|
 | GET | `/saglik` | Hepsi | Sunucu ayakta mı |
 | POST | `/senaryolar` | Rua (test) | Senaryo JSON yükler → `{ "senaryo_id": "s1" }` |
-| GET | `/senaryolar/{senaryo_id}` | Mobil | Depolar, noktalar, araçlar (seçim listeleri için; yanıt senaryo JSON'unun aynısı) |
+| GET | `/senaryolar/{senaryo_id}` | Mobil | Depolar, noktalar, araçlar (seçim listeleri için; yanıt senaryo JSON'unun aynısı). Sokak ağlı senaryoda `kapali_sokaklar` o ana kadar kapanan yerlerdir |
+| GET | `/sokak-agi` | Mobil | İnternetsiz rota hesabı için sokak ağı; bkz. [sokak ağı](#sokak-ağı-get-sokak-agi) |
 | GET | `/senaryolar/{senaryo_id}/aktif-plan` | Mobil (şoför) | Şoförün kullanacağı güncel plan: `{ "plan_id": "p-001", "surum": 3, "arac_idleri": ["A1", "A2"] }`. Plan yoksa 404 `plan_yok` |
-| POST | `/ihtiyaclar` | Mobil (saha) | Bir noktanın güncel ihtiyacı |
+| POST | `/ihtiyaclar` | Mobil (saha) | Bir noktanın güncel ihtiyacı; öncelik değiştiyse ilgili rotalar yeniden sıralanır |
 | POST | `/yol-kapanmalari` | Mobil (saha) | Kapalı yol bildirimi (sokak ağında konumla), ilgili rotalar yeniden planlanır |
 | POST | `/planlar` | Koordinatör / test | Plan üretir: `{ "senaryo_id": "s1", "yontem": "basit" \| "optimize" }`. Son üretilen optimize plan senaryonun **aktif planı** olur |
 | GET | `/planlar/{plan_id}` | Hepsi | Plan + metrikler |
@@ -33,6 +34,7 @@
   "zaman": "2027-02-01T10:15:00+03:00"
 }
 ```
+Yanıt (201): `{ "cihaz_kayit_id": "…", "durum": "islendi", "etkilenen_araclar": ["A1"] }`. Noktanın önceliği değiştiyse aktif planda bu noktaya yük taşıyan araçların kalan durakları yeni önceliğe göre yeniden sıralanır ve plan sürümü artar. Yükler değişmez: kişi sayısı ve talep değişikliği bir sonraki plan üretimine yansır. Öncelik aynıysa ya da sıra değişmediyse `etkilenen_araclar` boş döner.
 
 `POST /yol-kapanmalari`
 
@@ -120,6 +122,15 @@ Hata yanıtı: `{ "hata": "nokta_bulunamadi", "mesaj": "N99 senaryoda yok" }` (H
 | `kayit_kimligi_cakisti` | 400 | Aynı `cihaz_kayit_id` başka türde bir kayıtta kullanılmış |
 | `gecersiz_istek` | 422 | Eksik alan, yanlış tür veya negatif miktar |
 
+## Sokak ağı (GET /sokak-agi)
+
+Telefon internet varken ağı indirip saklar; bağlantı yokken rotayı kendi hesaplar (öneri #92, iş #95).
+
+- Gövde gzip'li JSON'dur (`Content-Encoding: gzip`, yaklaşık 600 KB; açılmış hâli birkaç MB). OkHttp bunu kendiliğinden açar.
+- Biçim: `{ "kaynak": "© OpenStreetMap katkıcıları, ODbL 1.0", "dugumler": [[enlem, boylam], …], "kenarlar": [[a, b, tek_yon], …] }`. `a` ve `b` düğüm sıra numarasıdır; `tek_yon` 1 ise yalnızca a'dan b'ye gidilir. Kenar uzunluğu iki düğüm arası kuş uçuşu km'dir (sunucudaki hesapla aynı).
+- `ETag` ağın sürümüdür. Telefon sonraki indirmede `If-None-Match` gönderir; ağ değişmediyse yanıt **304**, gövde boştur.
+- Kapalı sokaklar ağda yoktur; `GET /senaryolar/{senaryo_id}` yanıtındaki `kapali_sokaklar` konumlarından bulunur (her konum, 100 m içindeki en yakın sokağın iki kavşak arası parçasını kapatır).
+
 ## Mobil kayıtların yanıt kuralları (POST /ihtiyaclar, /yol-kapanmalari, /teslimatlar)
 
 | Durum | HTTP | Gövde | Mobil ne yapar |
@@ -162,7 +173,7 @@ Görevli önceliği seçmek yerine gördüğünü girebilir (#110). İstekte `ac
 | | son yardım ≥ 24 saat önce / hiç gelmedi | `yardim_24` / `yardim_hic` |
 | `normal` | geri kalanı | – |
 
-Yanıt (201) hesaplananı da döner: `{ "cihaz_kayit_id": "…", "durum": "islendi", "oncelik": "kritik", "gerekce": ["su_6", "ilac_yarali"] }`. Gerekçeler yalnızca seçilen düzeyin nedenleridir. Son cevaplar noktada `aciliyet` olarak saklanır ve `GET /senaryolar/{id}` ile döner.
+Yanıt (201) hesaplananı da döner: `{ "cihaz_kayit_id": "…", "durum": "islendi", "etkilenen_araclar": ["A1"], "oncelik": "kritik", "gerekce": ["su_6", "ilac_yarali"] }`. Gerekçeler yalnızca seçilen düzeyin nedenleridir. Son cevaplar noktada `aciliyet` olarak saklanır ve `GET /senaryolar/{id}` ile döner.
 
 `POST /teslimatlar` için ek kural: Durak, plan üretildiğinde bu aracın rotasındaysa teslimat kabul edilir. Şoför çevrimdışıyken yol kapanması yüzünden rotadan çıkmış olsa da kayıt kaybolmaz.
 
