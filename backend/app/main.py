@@ -12,6 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
 from . import depo, planlama
+from .planlama.aciliyet import aciliyet_hesapla
 from .planlama.sokak import AG_DOSYASI
 from .models import IhtiyacKaydi, PlanIstegi, SahaKaydi, Senaryo, TeslimatKaydi, YolKapanmasi
 
@@ -169,19 +170,24 @@ def ihtiyac_bildir(kayit: IhtiyacKaydi) -> JSONResponse:
         if nokta is None:
             raise ApiHatasi(404, "nokta_bulunamadi", f"{kayit.nokta_id} senaryoda yok")
         _malzeme_kontrol(senaryo, kayit.talep)
+        oncelik, hesap = kayit.oncelik, {}
+        if kayit.aciliyet is not None:
+            oncelik, gerekce = aciliyet_hesapla(kayit.kisi, kayit.aciliyet)
+            hesap = {"oncelik": oncelik, "gerekce": gerekce}
         if not depo.ihtiyac_guncel_mi(db, senaryo.id, nokta.id, kayit.zaman.timestamp()):
-            return {"etkilenen_araclar": []}
-        oncelik_degisti = nokta.oncelik != kayit.oncelik
-        nokta.kisi, nokta.oncelik, nokta.talep = kayit.kisi, kayit.oncelik, kayit.talep
+            return {"etkilenen_araclar": [], **hesap}
+        oncelik_degisti = nokta.oncelik != oncelik
+        nokta.kisi, nokta.oncelik, nokta.talep = kayit.kisi, oncelik, kayit.talep
+        nokta.aciliyet = kayit.aciliyet
         depo.senaryo_yaz(db, senaryo)
         plan = depo.aktif_plan(db, senaryo.id)
         if plan is None or not oncelik_degisti:
-            return {"etkilenen_araclar": []}
+            return {"etkilenen_araclar": [], **hesap}
         degisen = planlama.yeniden_sirala(senaryo, plan, nokta.id, depo.teslim_edilenler(db, plan["plan_id"]))
         if degisen:
             plan["surum"] += 1
             depo.plan_guncelle(db, plan)
-        return {"etkilenen_araclar": degisen}
+        return {"etkilenen_araclar": degisen, **hesap}
     return _tek_kez(kayit, "ihtiyac", isle)
 
 
