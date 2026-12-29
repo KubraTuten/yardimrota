@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS plan_duraklari (
     PRIMARY KEY (plan_id, arac_id, nokta_id)
 );
 -- Noktaya uygulanan en yeni ihtiyaç bildiriminin zamanı (epoch sn); geç ulaşan eski kayıt bunu ezmez.
+-- "yogun:[…]" anahtarlı satırlar sokak parçasının en yeni yoğunluk bildirimidir (depo.yogunluk_guncel_mi).
 CREATE TABLE IF NOT EXISTS ihtiyac_zamanlari (
     senaryo_id TEXT NOT NULL, nokta_id TEXT NOT NULL, zaman REAL NOT NULL,
     PRIMARY KEY (senaryo_id, nokta_id)
@@ -66,6 +67,15 @@ def ihtiyac_guncel_mi(db, senaryo_id: str, nokta_id: str, zaman: float) -> bool:
     return db.execute("""INSERT INTO ihtiyac_zamanlari VALUES (?, ?, ?)
                          ON CONFLICT DO UPDATE SET zaman = excluded.zaman WHERE excluded.zaman >= zaman""",
                       (senaryo_id, nokta_id, zaman)).rowcount == 1
+
+
+def yogunluk_guncel_mi(db, senaryo_id: str, parca, zaman: float) -> bool:
+    """Sokak parçasına daha yeni bir yoğunluk bildirimi uygulanmadıysa zamanı kaydeder ve True döner.
+
+    Aynı tabloyu kullanır; anahtar parçanın iki ucudur, böylece aynı sokak farklı konumlarla bildirilse de
+    tek kayıt olur. Senaryo yeniden yüklenince ihtiyaç zamanlarıyla birlikte silinir."""
+    anahtar = "yogun:" + json.dumps(sorted([list(k) for k in parca]))
+    return ihtiyac_guncel_mi(db, senaryo_id, anahtar, zaman)
 
 
 def ihtiyac_zamanlarini_sil(db, senaryo_id: str) -> None:
